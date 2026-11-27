@@ -1,0 +1,58 @@
+name: pharmnetix
+
+# Dev stack. Only the API is published to the host; the database and Redis stay on the
+# internal network (SRS 3.4). Copy infra/.env.example to infra/.env to override defaults.
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${PNX_DB_NAME:-pharmnetix}
+      POSTGRES_USER: ${PNX_DB_USER:-pharmnetix}
+      POSTGRES_PASSWORD: ${PNX_DB_PASSWORD:-pharmnetix}
+      TZ: Asia/Karachi
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: ../backend
+    restart: unless-stopped
+    environment:
+      PNX_ENVIRONMENT: ${PNX_ENVIRONMENT:-dev}
+      PNX_DATABASE_URL: postgresql+psycopg://${PNX_DB_USER:-pharmnetix}:${PNX_DB_PASSWORD:-pharmnetix}@db:5432/${PNX_DB_NAME:-pharmnetix}
+      PNX_REDIS_URL: redis://redis:6379/0
+    ports:
+      - "127.0.0.1:${PNX_API_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:
+  redisdata:
