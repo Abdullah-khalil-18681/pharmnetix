@@ -1,7 +1,8 @@
 name: pharmnetix
 
-# Dev stack. Only the API is published to the host; the database and Redis stay on the
-# internal network (SRS 3.4). Copy infra/.env.example to infra/.env to override defaults.
+# Dev stack. The API and (for local tests and migrations) PostgreSQL are published on
+# 127.0.0.1 only, so other devices on the network cannot reach them (SRS 3.4). Redis stays
+# internal. Copy infra/.env.example to infra/.env to override defaults.
 
 services:
   db:
@@ -12,6 +13,8 @@ services:
       POSTGRES_USER: ${PNX_DB_USER:-pharmnetix}
       POSTGRES_PASSWORD: ${PNX_DB_PASSWORD:-pharmnetix}
       TZ: Asia/Karachi
+    ports:
+      - "127.0.0.1:${PNX_DB_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:

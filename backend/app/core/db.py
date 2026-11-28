@@ -1,8 +1,8 @@
 """Database engine, session factory and declarative base.
 
 Rules (Handbook section 5 and 7):
-- Routers never touch the session directly; services own transactions
-  (`async with session.begin()`).
+- Routers never touch the session directly; services decide when to commit, and commit a
+  change together with its audit entry.
 - Every schema change is an Alembic migration.
 - Constraint names follow NAMING_CONVENTION so migrations are deterministic.
 """
@@ -32,6 +32,9 @@ NAMING_CONVENTION = {
 
 class Base(DeclarativeBase):
     metadata = MetaData(naming_convention=NAMING_CONVENTION)
+    # Fetch server-generated values (ids, now() timestamps) with RETURNING on insert/update,
+    # so async code never triggers an implicit lazy load afterwards.
+    __mapper_args__ = {"eager_defaults": True}  # noqa: RUF012 (SQLAlchemy types this attr)
 
 
 @lru_cache

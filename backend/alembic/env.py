@@ -1,12 +1,12 @@
 """Alembic environment using the app's database settings (async engine)."""
 
-import asyncio
 from logging.config import fileConfig
 
 from alembic import context
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
+from app.core import aio
 from app.core.config import get_settings
 from app.models import Base
 
@@ -15,7 +15,8 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 target_metadata = Base.metadata
-database_url = get_settings().database_url
+# Tests pass their own URL via the alembic config; everything else uses app settings.
+database_url = config.get_main_option("sqlalchemy.url") or get_settings().database_url
 
 
 def run_migrations_offline() -> None:
@@ -46,4 +47,4 @@ async def run_migrations_online() -> None:
 if context.is_offline_mode():
     run_migrations_offline()
 else:
-    asyncio.run(run_migrations_online())
+    aio.run(run_migrations_online())
