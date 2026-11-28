@@ -120,6 +120,26 @@ async def mrp_problem(
     )
 
 
+def name_match(text: str) -> tuple[Any, Any]:
+    """Typo-tolerant brand/generic name condition and its relevance rank (pg_trgm).
+
+    `col %> needle`: needle is word-similar to part of col. All four conditions can use the GIN
+    trigram indexes, so the OR becomes an index BitmapOr. Callers should also run
+    `SET LOCAL enable_seqscan = off` (see CatalogueService.search for why).
+    """
+    needle = text.strip().lower()
+    brand = func.lower(Product.brand_name)
+    generic = func.lower(Product.generic_name)
+    condition = or_(
+        brand.op("%>")(needle),
+        generic.op("%>")(needle),
+        brand.startswith(needle, autoescape=True),
+        generic.startswith(needle, autoescape=True),
+    )
+    rank = func.greatest(func.word_similarity(needle, brand), func.word_similarity(needle, generic))
+    return condition, rank
+
+
 class CatalogueService:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
@@ -166,22 +186,8 @@ class CatalogueService:
             # A scanned barcode is an exact request: show that product, not fuzzy matches.
             conditions.append(Product.id.in_(barcode_hits))
         elif text:
-            needle = text.lower()
-            brand = func.lower(Product.brand_name)
-            generic = func.lower(Product.generic_name)
-            # `col %> needle`: needle is word-similar to part of col. All four conditions can
-            # use the GIN trigram indexes, so the OR becomes an index BitmapOr.
-            conditions.append(
-                or_(
-                    brand.op("%>")(needle),
-                    generic.op("%>")(needle),
-                    brand.startswith(needle, autoescape=True),
-                    generic.startswith(needle, autoescape=True),
-                )
-            )
-            rank = func.greatest(
-                func.word_similarity(needle, brand), func.word_similarity(needle, generic)
-            )
+            match, rank = name_match(text)
+            conditions.append(match)
             order.append(rank.desc())
             # The planner underestimates pg_trgm GIN indexes on mid-sized tables and picks a
             # full scan (~150 ms at 25k products) over the index (~15 ms). This read-only

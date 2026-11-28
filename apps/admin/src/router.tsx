@@ -45,6 +45,25 @@ export const router = createBrowserRouter([
         ),
       },
       {
+        path: "inventory",
+        lazy: async () => {
+          const { StockPage } = await import("@/pages/inventory/StockPage");
+          return { element: <StockPage /> };
+        },
+      },
+      {
+        path: "inventory/counts",
+        ...guarded("stock.adjust", () =>
+          import("@/pages/inventory/CountsPage").then((m) => ({ Page: m.CountsPage })),
+        ),
+      },
+      {
+        path: "inventory/ledger",
+        ...guarded("stock.adjust", () =>
+          import("@/pages/inventory/LedgerPage").then((m) => ({ Page: m.LedgerPage })),
+        ),
+      },
+      {
         path: "users",
         ...guarded("users.manage", () =>
           import("@/pages/users/UsersPage").then((m) => ({ Page: m.UsersPage })),

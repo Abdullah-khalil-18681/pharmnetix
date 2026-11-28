@@ -41,4 +41,41 @@ DEFINITIONS: tuple[SettingDef, ...] = (
     ),
 )
 
+EXPIRY_URGENT = "inventory.expiry_urgent_days"
+EXPIRY_SOON = "inventory.expiry_soon_days"
+EXPIRY_WATCH = "inventory.expiry_watch_days"
+
+DEFINITIONS += (
+    SettingDef(
+        key=EXPIRY_URGENT,
+        label="Expiry alert: urgent",
+        description="Batches expiring within this many days are shown in red.",
+        group="Inventory",
+        kind="int",
+        default=30,
+        min_value=1,
+        max_value=365,
+    ),
+    SettingDef(
+        key=EXPIRY_SOON,
+        label="Expiry alert: soon",
+        description="Batches expiring within this many days are shown in amber.",
+        group="Inventory",
+        kind="int",
+        default=60,
+        min_value=1,
+        max_value=365,
+    ),
+    SettingDef(
+        key=EXPIRY_WATCH,
+        label="Expiry alert: watch",
+        description="Batches expiring within this many days appear on the expiry list.",
+        group="Inventory",
+        kind="int",
+        default=90,
+        min_value=1,
+        max_value=730,
+    ),
+)
+
 REGISTRY: dict[str, SettingDef] = {d.key: d for d in DEFINITIONS}

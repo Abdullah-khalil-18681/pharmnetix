@@ -2,7 +2,11 @@ import { Badge, GlassCard, listContainer, listItem } from "@pharmnetix/ui";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowUpRight,
+  Ban,
   Boxes,
+  CalendarClock,
+  PackageX,
+  TrendingDown,
   CircleCheck,
   CircleX,
   Database,
@@ -16,13 +20,14 @@ import { motion } from "motion/react";
 import { Link } from "react-router";
 import { useMe } from "@/auth/context";
 import { api } from "@/lib/api";
+import { alertsQuery } from "@/lib/inventory";
 import { greeting } from "@/lib/format";
 import { visibleNav } from "@/lib/nav";
 
 const ROADMAP = [
   { icon: Package, title: "Catalogue & suppliers", when: "Live" },
-  { icon: Boxes, title: "Batches, expiry & stock ledger", when: "Next" },
-  { icon: FileScan, title: "AI invoice scanning", when: "Planned" },
+  { icon: Boxes, title: "Batches, expiry & stock ledger", when: "Live" },
+  { icon: FileScan, title: "AI invoice scanning", when: "Next" },
   { icon: ScanBarcode, title: "Point of sale", when: "Planned" },
 ];
 
@@ -85,6 +90,9 @@ export function DashboardPage() {
 
         <div className="space-y-4">
           <motion.div variants={listItem}>
+            <StockAlerts />
+          </motion.div>
+          <motion.div variants={listItem}>
             <SystemStatus />
           </motion.div>
           <motion.div variants={listItem}>
@@ -144,6 +152,65 @@ function SystemStatus() {
                 Down
               </Badge>
             )}
+          </li>
+        ))}
+      </ul>
+    </GlassCard>
+  );
+}
+
+function StockAlerts() {
+  const { data } = useQuery(alertsQuery);
+  const rows = [
+    {
+      label: "Expired batches",
+      icon: PackageX,
+      value: data?.expired_batches,
+      status: "expired",
+      tone: "danger" as const,
+    },
+    {
+      label: "Expiring soon",
+      icon: CalendarClock,
+      value: data ? data.expiring.urgent + data.expiring.soon : undefined,
+      status: "expiring",
+      tone: "warning" as const,
+    },
+    {
+      label: "Low stock",
+      icon: TrendingDown,
+      value: data?.low_stock,
+      status: "low",
+      tone: "warning" as const,
+    },
+    {
+      label: "Out of stock",
+      icon: Ban,
+      value: data?.out_of_stock,
+      status: "out",
+      tone: "neutral" as const,
+    },
+  ];
+  return (
+    <GlassCard className="p-5">
+      <p className="mb-3 text-sm font-medium text-slate-900">Stock alerts</p>
+      <ul className="space-y-1">
+        {rows.map((r) => (
+          <li key={r.status}>
+            <Link
+              to={`/inventory?status=${r.status}`}
+              className="flex items-center gap-3 rounded-lg px-1.5 py-1.5 text-sm text-slate-600 transition-colors hover:bg-white/60"
+            >
+              <r.icon className="size-4 text-slate-400" strokeWidth={1.8} />
+              <span className="flex-1">{r.label}</span>
+              {r.value === undefined ? (
+                <Badge>…</Badge>
+              ) : r.value === 0 ? (
+                <Badge tone="success">None</Badge>
+              ) : (
+                <Badge tone={r.tone}>{r.value}</Badge>
+              )}
+            </Link>
           </li>
         ))}
       </ul>

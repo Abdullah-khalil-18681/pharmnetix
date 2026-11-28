@@ -1,4 +1,7 @@
 import {
+  BookOpenText,
+  Boxes,
+  ClipboardCheck,
   LayoutDashboard,
   Package,
   ScrollText,
@@ -9,7 +12,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-export type NavSection = "Overview" | "Catalogue" | "Administration";
+export type NavSection = "Overview" | "Catalogue" | "Inventory" | "Administration";
 
 export type NavItem = {
   to: string;
@@ -45,6 +48,30 @@ export const NAV: NavItem[] = [
     icon: Truck,
     section: "Catalogue",
     permission: "suppliers.manage",
+  },
+  {
+    to: "/inventory",
+    label: "Stock",
+    description: "Batches, expiry and what is on the shelf",
+    icon: Boxes,
+    section: "Inventory",
+    end: true,
+  },
+  {
+    to: "/inventory/counts",
+    label: "Stock counts",
+    description: "Count shelves and approve differences",
+    icon: ClipboardCheck,
+    section: "Inventory",
+    permission: "stock.adjust",
+  },
+  {
+    to: "/inventory/ledger",
+    label: "Stock ledger",
+    description: "Every stock movement, permanently recorded",
+    icon: BookOpenText,
+    section: "Inventory",
+    permission: "stock.adjust",
   },
   {
     to: "/users",

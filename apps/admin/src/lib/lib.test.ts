@@ -2,22 +2,27 @@ import { describe, expect, it } from "vitest";
 import { formatPKR, formatRelative, initials } from "./format";
 import { groupPermissions } from "./labels";
 import { navSections, visibleNav } from "./nav";
+import { formatQty, toBase } from "./units";
 
 describe("visibleNav", () => {
   it("shows only items the user has permission for", () => {
     const cashier = visibleNav(["pos.sell", "orders.fulfil"]).map((i) => i.to);
-    expect(cashier).toEqual(["/", "/products"]);
+    expect(cashier).toEqual(["/", "/products", "/inventory"]);
 
     const owner = visibleNav([
       "users.manage",
       "audit.view",
       "suppliers.manage",
       "settings.manage",
+      "stock.adjust",
     ]).map((i) => i.to);
     expect(owner).toEqual([
       "/",
       "/products",
       "/suppliers",
+      "/inventory",
+      "/inventory/counts",
+      "/inventory/ledger",
       "/users",
       "/roles",
       "/audit",
@@ -30,6 +35,7 @@ describe("visibleNav", () => {
     expect(sections).toEqual([
       ["Overview", 1],
       ["Catalogue", 2],
+      ["Inventory", 1], // Stock is visible to every staff member; counts/ledger need stock.adjust
     ]);
   });
 });
@@ -65,5 +71,23 @@ describe("format helpers", () => {
   it("formats rupees from decimal strings", () => {
     expect(formatPKR("1234.5")).toBe("Rs 1,234.50");
     expect(formatPKR(null)).toBe("—");
+  });
+});
+
+describe("units", () => {
+  const units = [
+    { name: "strip", factor: 10 },
+    { name: "box", factor: 100 },
+  ];
+  it("breaks base quantities into shelf units", () => {
+    expect(formatQty(235, "tablet", units)).toBe("2 box · 3 strip · 5 tablet");
+    expect(formatQty(300, "tablet", units)).toBe("3 box");
+    expect(formatQty(0, "tablet", units)).toBe("0 tablet");
+    expect(formatQty(-12, "tablet", units)).toBe("−1 strip · 2 tablet");
+    expect(formatQty(7, "bottle")).toBe("7 bottle");
+  });
+  it("converts entered units to base units", () => {
+    expect(toBase(3, "box", "tablet", units)).toBe(300);
+    expect(toBase(4, "tablet", "tablet", units)).toBe(4);
   });
 });
