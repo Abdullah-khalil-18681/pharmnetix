@@ -8,6 +8,7 @@ from sqlalchemy import select, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.db import alembic_include_object
 from app.models import Base
 from app.modules.auth.models import Role
 from app.modules.auth.permissions import DEFAULT_ROLE_PERMISSIONS, P
@@ -51,7 +52,11 @@ async def test_models_match_migrations(db_session: AsyncSession) -> None:
     conn = await db_session.connection()
     diff = await conn.run_sync(
         lambda sync_conn: compare_metadata(
-            MigrationContext.configure(sync_conn, opts={"compare_type": True}), Base.metadata
+            MigrationContext.configure(
+                sync_conn,
+                opts={"compare_type": True, "include_object": alembic_include_object},
+            ),
+            Base.metadata,
         )
     )
     assert diff == [], f"models and migrations disagree: {diff}"
@@ -65,3 +70,15 @@ async def test_seeded_permissions_match_code(db_session: AsyncSession) -> None:
 
     db_codes = set((await db_session.scalars(text("SELECT code FROM permissions"))).all())
     assert db_codes == {str(p) for p in P}
+
+
+async def test_constraint_names_follow_convention(db_session: AsyncSession) -> None:
+    """Guards against the naming convention being applied twice (ck_x_ck_x_...)."""
+    doubled = (
+        await db_session.scalars(
+            text("SELECT conname FROM pg_constraint WHERE conname ~ '^(ck|uq|fk|pk)_.*_\1_'")
+        )
+    ).all()
+    assert doubled == []
+    names = set((await db_session.scalars(text("SELECT conname FROM pg_constraint"))).all())
+    assert {"ck_products_active_needs_price", "ck_product_units_factor_gt_1"} <= names

@@ -37,6 +37,16 @@ class Base(DeclarativeBase):
     __mapper_args__ = {"eager_defaults": True}  # noqa: RUF012 (SQLAlchemy types this attr)
 
 
+def alembic_include_object(
+    obj: object, name: str | None, type_: str, reflected: bool, compare_to: object
+) -> bool:
+    """Autogenerate filter: hand-written expression indexes (e.g. `*_trgm` GIN indexes for
+    fuzzy search) exist only in migrations, so autogenerate must not propose dropping them."""
+    return not (
+        type_ == "index" and reflected and compare_to is None and (name or "").endswith("_trgm")
+    )
+
+
 @lru_cache
 def get_engine() -> AsyncEngine:
     settings = get_settings()

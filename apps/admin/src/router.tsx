@@ -32,6 +32,19 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <DashboardPage /> },
       {
+        path: "products",
+        lazy: async () => {
+          const { ProductsPage } = await import("@/pages/products/ProductsPage");
+          return { element: <ProductsPage /> };
+        },
+      },
+      {
+        path: "suppliers",
+        ...guarded("suppliers.manage", () =>
+          import("@/pages/suppliers/SuppliersPage").then((m) => ({ Page: m.SuppliersPage })),
+        ),
+      },
+      {
         path: "users",
         ...guarded("users.manage", () =>
           import("@/pages/users/UsersPage").then((m) => ({ Page: m.UsersPage })),
@@ -41,6 +54,12 @@ export const router = createBrowserRouter([
         path: "roles",
         ...guarded("users.manage", () =>
           import("@/pages/roles/RolesPage").then((m) => ({ Page: m.RolesPage })),
+        ),
+      },
+      {
+        path: "settings",
+        ...guarded("settings.manage", () =>
+          import("@/pages/settings/SettingsPage").then((m) => ({ Page: m.SettingsPage })),
         ),
       },
       {

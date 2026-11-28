@@ -5,7 +5,7 @@ import { useState, type ReactNode } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { useMe, useSession } from "@/auth/context";
 import { initials } from "@/lib/format";
-import { visibleNav } from "@/lib/nav";
+import { navSections } from "@/lib/nav";
 import { ChangePasswordDialog } from "@/pages/account/ChangePasswordDialog";
 
 const COLLAPSE_KEY = "pnx.sidebar.collapsed";
@@ -122,7 +122,7 @@ function Sidebar({ collapsed, onToggle, onNavigate, children }: SidebarProps) {
   const { signOut } = useSession();
   const navigate = useNavigate();
   const [pwOpen, setPwOpen] = useState(false);
-  const items = visibleNav(me.permissions);
+  const sections = navSections(me.permissions);
 
   const handleSignOut = async () => {
     await signOut();
@@ -142,48 +142,61 @@ function Sidebar({ collapsed, onToggle, onNavigate, children }: SidebarProps) {
       </div>
 
       <LayoutGroup id="sidebar">
-        <nav className="flex-1 space-y-1" aria-label="Main">
-          {items.map((item) => {
-            const link = (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end ?? false}
-                onClick={onNavigate}
-                className={({ isActive }) =>
-                  cn(
-                    "relative flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors",
-                    isActive ? "text-brand-800" : "text-slate-600 hover:text-slate-900",
-                    collapsed && "justify-center px-0",
-                  )
-                }
-              >
-                {({ isActive }) => (
-                  <>
-                    {isActive && (
-                      <motion.span
-                        layoutId="nav-active"
-                        className="absolute inset-0 rounded-xl border border-white/80 bg-white/75 shadow-[0_4px_14px_-6px_rgb(15_23_42/0.18)]"
-                        transition={{ type: "spring", stiffness: 450, damping: 36 }}
-                      />
+        <nav className="-mx-1 flex-1 space-y-4 overflow-y-auto px-1" aria-label="Main">
+          {sections.map(([section, items], index) => (
+            <div key={section} className="space-y-1">
+              {collapsed ? (
+                index > 0 && (
+                  <div className="mx-auto mb-2 h-px w-6 bg-slate-900/[0.08]" aria-hidden />
+                )
+              ) : (
+                <p className="px-3 pb-0.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  {section}
+                </p>
+              )}
+              {items.map((item) => {
+                const link = (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    end={item.end ?? false}
+                    onClick={onNavigate}
+                    className={({ isActive }) =>
+                      cn(
+                        "relative flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors",
+                        isActive ? "text-brand-800" : "text-slate-600 hover:text-slate-900",
+                        collapsed && "justify-center px-0",
+                      )
+                    }
+                  >
+                    {({ isActive }) => (
+                      <>
+                        {isActive && (
+                          <motion.span
+                            layoutId="nav-active"
+                            className="absolute inset-0 rounded-xl border border-white/80 bg-white/75 shadow-[0_4px_14px_-6px_rgb(15_23_42/0.18)]"
+                            transition={{ type: "spring", stiffness: 450, damping: 36 }}
+                          />
+                        )}
+                        {!isActive && (
+                          <span className="absolute inset-0 rounded-xl transition-colors hover:bg-white/40" />
+                        )}
+                        <item.icon className="relative size-[18px] shrink-0" strokeWidth={1.8} />
+                        {!collapsed && <span className="relative truncate">{item.label}</span>}
+                      </>
                     )}
-                    {!isActive && (
-                      <span className="absolute inset-0 rounded-xl transition-colors hover:bg-white/40" />
-                    )}
-                    <item.icon className="relative size-[18px] shrink-0" strokeWidth={1.8} />
-                    {!collapsed && <span className="relative truncate">{item.label}</span>}
-                  </>
-                )}
-              </NavLink>
-            );
-            return collapsed ? (
-              <Tooltip key={item.to} content={item.label}>
-                <div>{link}</div>
-              </Tooltip>
-            ) : (
-              link
-            );
-          })}
+                  </NavLink>
+                );
+                return collapsed ? (
+                  <Tooltip key={item.to} content={item.label}>
+                    <div>{link}</div>
+                  </Tooltip>
+                ) : (
+                  link
+                );
+              })}
+            </div>
+          ))}
         </nav>
       </LayoutGroup>
 

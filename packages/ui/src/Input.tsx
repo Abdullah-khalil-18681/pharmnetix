@@ -44,6 +44,15 @@ export function PasswordInput({ className, ...props }: Omit<InputProps, "type">)
   );
 }
 
+export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
+  return (
+    <textarea
+      className={cn(fieldBase, "h-auto min-h-24 resize-y py-2.5 leading-relaxed", className)}
+      {...props}
+    />
+  );
+}
+
 export function Select({ className, children, ...props }: ComponentProps<"select">) {
   return (
     <div className="relative">

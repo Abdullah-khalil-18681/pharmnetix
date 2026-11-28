@@ -15,6 +15,7 @@ class P(StrEnum):
     SETTINGS_MANAGE = "settings.manage"
     CATALOGUE_EDIT = "catalogue.edit"
     CATALOGUE_EDIT_PRICES = "catalogue.edit_prices"
+    CATALOGUE_VERIFY_INFO = "catalogue.verify_info"
     SUPPLIERS_MANAGE = "suppliers.manage"
     INVOICES_CAPTURE = "invoices.capture"
     INVOICES_CONFIRM = "invoices.confirm"
@@ -47,6 +48,7 @@ DEFAULT_ROLE_PERMISSIONS: dict[str, frozenset[P]] = {
             P.SETTINGS_MANAGE,
             P.CATALOGUE_EDIT,
             P.CATALOGUE_EDIT_PRICES,
+            P.CATALOGUE_VERIFY_INFO,
             P.SUPPLIERS_MANAGE,
             P.INVOICES_CAPTURE,
             P.INVOICES_CONFIRM,
@@ -64,6 +66,7 @@ DEFAULT_ROLE_PERMISSIONS: dict[str, frozenset[P]] = {
         {
             P.CATALOGUE_EDIT,
             P.CATALOGUE_EDIT_PRICES,
+            P.CATALOGUE_VERIFY_INFO,
             P.SUPPLIERS_MANAGE,
             P.INVOICES_CAPTURE,
             P.INVOICES_CONFIRM,

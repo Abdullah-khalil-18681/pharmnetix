@@ -4,6 +4,9 @@ from fastapi import APIRouter
 
 from app.modules.audit.router import router as audit_router
 from app.modules.auth.router import auth_router, roles_router, users_router
+from app.modules.catalogue.router import router as catalogue_router
+from app.modules.settings.router import router as settings_router
+from app.modules.suppliers.router import router as suppliers_router
 from app.modules.system.router import router as system_router
 
 api_router = APIRouter()
@@ -12,3 +15,6 @@ api_router.include_router(auth_router)
 api_router.include_router(users_router)
 api_router.include_router(roles_router)
 api_router.include_router(audit_router)
+api_router.include_router(settings_router)
+api_router.include_router(catalogue_router)
+api_router.include_router(suppliers_router)

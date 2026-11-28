@@ -20,8 +20,8 @@ import { greeting } from "@/lib/format";
 import { visibleNav } from "@/lib/nav";
 
 const ROADMAP = [
-  { icon: Package, title: "Catalogue & suppliers", when: "Next" },
-  { icon: Boxes, title: "Batches, expiry & stock ledger", when: "Soon" },
+  { icon: Package, title: "Catalogue & suppliers", when: "Live" },
+  { icon: Boxes, title: "Batches, expiry & stock ledger", when: "Next" },
   { icon: FileScan, title: "AI invoice scanning", when: "Planned" },
   { icon: ScanBarcode, title: "Point of sale", when: "Planned" },
 ];

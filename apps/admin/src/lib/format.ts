@@ -45,3 +45,11 @@ export function greeting(date: Date = new Date()): string {
   if (hour < 17) return "Good afternoon";
   return "Good evening";
 }
+
+const pkr = new Intl.NumberFormat("en-PK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** "Rs 1,234.50". Money arrives from the API as exact decimal strings. */
+export function formatPKR(value: string | number | null | undefined): string {
+  if (value === null || value === undefined || value === "") return "—";
+  return `Rs ${pkr.format(Number(value))}`;
+}
