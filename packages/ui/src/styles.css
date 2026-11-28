@@ -1,0 +1,79 @@
+/*
+ * PharmNetix design tokens: glassmorphism + minimalism.
+ * Import after `@import "tailwindcss";` in each app.
+ *
+ * Rules: one brand hue (teal), neutral slate text, frosted panels over a soft gradient mesh.
+ * Text on glass keeps WCAG AA contrast; status is never shown by colour alone (SRS 3.1).
+ */
+
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+
+  --color-brand-50: oklch(0.98 0.014 180);
+  --color-brand-100: oklch(0.953 0.051 180);
+  --color-brand-200: oklch(0.91 0.096 180);
+  --color-brand-300: oklch(0.855 0.138 181);
+  --color-brand-400: oklch(0.777 0.152 182);
+  --color-brand-500: oklch(0.704 0.14 182);
+  --color-brand-600: oklch(0.6 0.118 184.7);
+  --color-brand-700: oklch(0.511 0.096 186.4);
+  --color-brand-800: oklch(0.437 0.078 188.2);
+  --color-brand-900: oklch(0.386 0.063 188.4);
+
+  --radius-glass: 1.25rem;
+  --shadow-glass: 0 1px 0 0 rgb(255 255 255 / 0.6) inset, 0 8px 32px -12px rgb(15 23 42 / 0.18);
+  --shadow-glass-lg: 0 1px 0 0 rgb(255 255 255 / 0.7) inset, 0 24px 64px -24px rgb(15 23 42 / 0.28);
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Frosted panel: the base surface for cards, sidebar, dialogs and tables. */
+@utility glass {
+  background-color: rgb(255 255 255 / 0.58);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid rgb(255 255 255 / 0.65);
+  box-shadow: var(--shadow-glass);
+}
+
+/* Stronger frost for overlays (dialogs, menus) so content behind stays unreadable. */
+@utility glass-strong {
+  background-color: rgb(255 255 255 / 0.8);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid rgb(255 255 255 / 0.8);
+  box-shadow: var(--shadow-glass-lg);
+}
+
+/* Subtle inset surface for inputs and table headers on top of glass. */
+@utility glass-inset {
+  background-color: rgb(255 255 255 / 0.5);
+  border: 1px solid rgb(15 23 42 / 0.08);
+}
+
+@keyframes drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(3rem, 2rem, 0) scale(1.08);
+  }
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply min-h-dvh bg-slate-50 font-sans text-slate-800;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--color-brand-200);
+  }
+}

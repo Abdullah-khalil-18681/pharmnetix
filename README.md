@@ -11,7 +11,8 @@ Final Year Project, BS Computer Science, Lahore Garrison University.
 ```text
 backend/   FastAPI API (Python 3.12, SQLAlchemy, Alembic)
 infra/     Docker Compose stack
-apps/      React front ends (admin + capture PWA, customer store) - coming next
+apps/      React front ends: admin (done: sign-in, users, roles, audit); store - later
+packages/  ui (design system), api-client (typed client generated from OpenAPI)
 docs/      ADRs, meeting notes, traceability matrix - coming next
 ```
 
@@ -36,6 +37,25 @@ uv sync
 uv run pytest
 uv run ruff check . && uv run ruff format --check . && uv run mypy app
 ```
+
+## First owner account
+
+```bash
+cd infra
+docker compose exec api python -m app.cli create-owner --username owner --full-name "Your Name"
+```
+
+## Admin portal (React)
+
+```bash
+npm install            # once, at the repo root
+npm run dev:admin      # http://localhost:5173 (proxies /api to the backend on :8000)
+npm run gen:api        # regenerate API types after backend changes (API must be running)
+npm run typecheck && npm run lint && npm test && npm run build
+```
+
+Design system lives in `packages/ui` (glassmorphism tokens, components, motion presets).
+Screens use only these shared pieces so every page looks and moves the same way.
 
 ## Conventions
 
