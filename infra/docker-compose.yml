@@ -43,6 +43,9 @@ services:
       PNX_ENVIRONMENT: ${PNX_ENVIRONMENT:-dev}
       PNX_DATABASE_URL: postgresql+psycopg://${PNX_DB_USER:-pharmnetix}:${PNX_DB_PASSWORD:-pharmnetix}@db:5432/${PNX_DB_NAME:-pharmnetix}
       PNX_REDIS_URL: redis://redis:6379/0
+      PNX_MEDIA_ROOT: /app/media
+    volumes:
+      - media:/app/media
     ports:
       - "127.0.0.1:${PNX_API_PORT:-8000}:8000"
     depends_on:
@@ -59,3 +62,4 @@ services:
 volumes:
   pgdata:
   redisdata:
+  media:

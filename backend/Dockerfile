@@ -8,6 +8,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
 
+# OCR engine for invoice reading (ADR-007): Tesseract 5 with English and orientation data.
+RUN apt-get update     && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng tesseract-ocr-osd     && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 
 # Dependencies first so code changes don't reinstall them.
@@ -16,7 +19,7 @@ RUN uv sync --frozen --no-dev
 
 COPY . .
 
-RUN useradd --create-home --uid 1000 pnx && chown -R pnx /app
+RUN useradd --create-home --uid 1000 pnx && mkdir -p /app/media && chown -R pnx /app
 USER pnx
 
 ENV PATH="/app/.venv/bin:$PATH"

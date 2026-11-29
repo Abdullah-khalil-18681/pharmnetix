@@ -42,6 +42,10 @@ class Settings(BaseSettings):
     login_max_attempts: int = 5
     login_lockout_minutes: int = 15
 
+    # Invoice images (SRS 5.3: outside any web root) and the OCR engine (ADR-007).
+    media_root: str = "media"
+    tesseract_cmd: str | None = None
+
     @property
     def docs_enabled(self) -> bool:
         return self.environment != "prod"

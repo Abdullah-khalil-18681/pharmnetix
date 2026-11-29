@@ -78,4 +78,30 @@ DEFINITIONS += (
     ),
 )
 
+MATCH_THRESHOLD = "invoices.match_threshold"
+PRICE_CHANGE_LIMIT = "invoices.price_change_percent"
+
+DEFINITIONS += (
+    SettingDef(
+        key=MATCH_THRESHOLD,
+        label="Product match confidence",
+        description="Invoice lines matched below this score (%) are marked for review.",
+        group="Invoices",
+        kind="int",
+        default=60,
+        min_value=10,
+        max_value=100,
+    ),
+    SettingDef(
+        key=PRICE_CHANGE_LIMIT,
+        label="Purchase price change alert",
+        description="Flag a line when its rate differs from the last purchase by more than this %.",
+        group="Invoices",
+        kind="int",
+        default=5,
+        min_value=0,
+        max_value=100,
+    ),
+)
+
 REGISTRY: dict[str, SettingDef] = {d.key: d for d in DEFINITIONS}
