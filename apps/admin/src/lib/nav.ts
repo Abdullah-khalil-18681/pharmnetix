@@ -5,15 +5,17 @@ import {
   FileScan,
   LayoutDashboard,
   Package,
+  ReceiptText,
   ScrollText,
   Settings,
   ShieldCheck,
+  ShoppingCart,
   Truck,
   Users,
   type LucideIcon,
 } from "lucide-react";
 
-export type NavSection = "Overview" | "Catalogue" | "Inventory" | "Administration";
+export type NavSection = "Overview" | "Sales" | "Catalogue" | "Inventory" | "Administration";
 
 export type NavItem = {
   to: string;
@@ -34,6 +36,23 @@ export const NAV: NavItem[] = [
     icon: LayoutDashboard,
     section: "Overview",
     end: true,
+  },
+  {
+    to: "/pos",
+    label: "Counter",
+    description: "Sell at the counter: search, bill, take payment",
+    icon: ShoppingCart,
+    section: "Sales",
+    permission: "pos.sell",
+    end: true,
+  },
+  {
+    to: "/pos/sales",
+    label: "Today's bills",
+    description: "Receipts, returns and closing the till",
+    icon: ReceiptText,
+    section: "Sales",
+    permission: "pos.sell",
   },
   {
     to: "/products",

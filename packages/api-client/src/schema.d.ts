@@ -839,6 +839,196 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pos/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search
+         * @description Find a medicine by brand, generic name or barcode, with sellable stock and prices.
+         */
+        get: operations["search_api_v1_pos_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pos/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Products
+         * @description Counter view of specific products (prices per unit, sellable stock).
+         */
+        get: operations["products_api_v1_pos_products_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pos/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Quote
+         * @description Price the cart and pick batches (FEFO) without selling anything.
+         */
+        post: operations["quote_api_v1_pos_quote_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pos/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Sales
+         * @description Today's bills. Cashiers see their own; owners see everyone's.
+         */
+        get: operations["list_sales_api_v1_pos_sales_get"];
+        put?: never;
+        /** Sell */
+        post: operations["sell_api_v1_pos_sales_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pos/sales/{sale_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Sale
+         * @description A receipt, for reprinting or returns.
+         */
+        get: operations["get_sale_api_v1_pos_sales__sale_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pos/sales/{sale_id}/returns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Return */
+        post: operations["create_return_api_v1_pos_sales__sale_id__returns_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pos/holds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Holds */
+        get: operations["holds_api_v1_pos_holds_get"];
+        put?: never;
+        /** Hold */
+        post: operations["hold_api_v1_pos_holds_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pos/holds/{hold_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Drop Hold */
+        delete: operations["drop_hold_api_v1_pos_holds__hold_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pos/closings/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Day Summary */
+        get: operations["day_summary_api_v1_pos_closings_today_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pos/closings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close Day
+         * @description Count the till and close the day; no more sales or returns until tomorrow.
+         */
+        post: operations["close_day_api_v1_pos_closings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -853,6 +1043,32 @@ export interface components {
             /** Out Of Stock */
             out_of_stock: number;
             thresholds: components["schemas"]["ExpiryBuckets"];
+        };
+        /** Allocation */
+        Allocation: {
+            /** Batch Id */
+            batch_id: number;
+            /** Batch No */
+            batch_no: string;
+            /**
+             * Expiry Date
+             * Format: date
+             */
+            expiry_date: string;
+            /** Base Qty */
+            base_qty: number;
+            /** Near Expiry */
+            near_expiry: boolean;
+        };
+        /**
+         * Approval
+         * @description A pharmacist or owner approves at the counter with their own username and password.
+         */
+        Approval: {
+            /** Username */
+            username: string;
+            /** Password */
+            password: string;
         };
         /** AuditOut */
         AuditOut: {
@@ -936,6 +1152,40 @@ export interface components {
              */
             files: string[];
         };
+        /** Cart */
+        Cart: {
+            /** Lines */
+            lines: components["schemas"]["CartLine"][];
+            /**
+             * Bill Discount
+             * @default 0
+             */
+            bill_discount: number | string;
+            /** Customer Name */
+            customer_name?: string | null;
+        };
+        /** CartLine */
+        CartLine: {
+            /** Product Id */
+            product_id: number;
+            /** Qty */
+            qty: number;
+            /** Unit */
+            unit?: string | null;
+            /**
+             * Discount
+             * @default 0
+             */
+            discount: number | string;
+            /**
+             * Batch Id
+             * @description Override FEFO (reason required)
+             */
+            batch_id?: number | null;
+            /** Batch Reason */
+            batch_reason?: string | null;
+            prescription?: components["schemas"]["Prescription"] | null;
+        };
         /** CatalogueMeta */
         CatalogueMeta: {
             /** Dosage Forms */
@@ -975,6 +1225,13 @@ export interface components {
             value: string;
             /** Label */
             label: string;
+        };
+        /** ClosingIn */
+        ClosingIn: {
+            /** Counted Cash */
+            counted_cash: number | string;
+            /** Note */
+            note?: string | null;
         };
         /** ConfirmIn */
         ConfirmIn: {
@@ -1100,6 +1357,30 @@ export interface components {
             /** Net Variance */
             net_variance: number;
         };
+        /** DaySummary */
+        DaySummary: {
+            /**
+             * Business Date
+             * Format: date
+             */
+            business_date: string;
+            /** Sales Count */
+            sales_count: number;
+            /** Totals */
+            totals: {
+                [key: string]: string;
+            };
+            /** Refunds */
+            refunds: string;
+            /** Expected Cash */
+            expected_cash: string;
+            /** Closed */
+            closed: boolean;
+            /** Closing */
+            closing: {
+                [key: string]: unknown;
+            } | null;
+        };
         /** DuplicateRef */
         DuplicateRef: {
             /** Id */
@@ -1161,6 +1442,28 @@ export interface components {
             version: string;
             /** Environment */
             environment: string;
+        };
+        /** HoldIn */
+        HoldIn: {
+            /** Label */
+            label?: string | null;
+            cart: components["schemas"]["Cart"];
+        };
+        /** HoldOut */
+        HoldOut: {
+            /** Id */
+            id: number;
+            /** Label */
+            label: string | null;
+            /** Cart */
+            cart: {
+                [key: string]: unknown;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** ImportReport */
         ImportReport: {
@@ -1574,6 +1877,15 @@ export interface components {
             /** Description */
             description: string;
         };
+        /** Prescription */
+        Prescription: {
+            /** Prescriber */
+            prescriber: string;
+            /** Patient */
+            patient: string;
+            /** Reference */
+            reference?: string | null;
+        };
         /** PriceChangeOut */
         PriceChangeOut: {
             /** Field */
@@ -1632,6 +1944,11 @@ export interface components {
              * @default unit
              */
             base_unit: string;
+            /**
+             * Price Unit
+             * @description Unit the MRP/retail price is for; default: the largest unit
+             */
+            price_unit?: string | null;
             /** Manufacturer */
             manufacturer?: string | null;
             /** Category Id */
@@ -1686,6 +2003,8 @@ export interface components {
             pack_size: string;
             /** Base Unit */
             base_unit: string;
+            /** Price Unit */
+            price_unit: string;
             /** Manufacturer */
             manufacturer: string | null;
             category: components["schemas"]["CategoryRef"] | null;
@@ -1740,6 +2059,8 @@ export interface components {
             pack_size?: string | null;
             /** Base Unit */
             base_unit?: string | null;
+            /** Price Unit */
+            price_unit?: string | null;
             /** Manufacturer */
             manufacturer?: string | null;
             /** Category Id */
@@ -1766,6 +2087,68 @@ export interface components {
              */
             confirm_duplicate: boolean;
         };
+        /** QuoteLine */
+        QuoteLine: {
+            /** Product Id */
+            product_id: number;
+            /** Description */
+            description: string;
+            /** Unit */
+            unit: string;
+            /** Qty */
+            qty: number;
+            /** Base Qty */
+            base_qty: number;
+            /** Unit Price */
+            unit_price: string | null;
+            /** Gross */
+            gross: string;
+            /** Discount */
+            discount: string;
+            /** Line Total */
+            line_total: string;
+            /** Available */
+            available: number;
+            /** Allocations */
+            allocations: components["schemas"]["Allocation"][];
+            /** Is Controlled */
+            is_controlled: boolean;
+            /** Requires Prescription */
+            requires_prescription: boolean;
+            /** Problems */
+            problems: string[];
+            /** Warnings */
+            warnings: string[];
+        };
+        /** QuoteOut */
+        QuoteOut: {
+            /** Lines */
+            lines: components["schemas"]["QuoteLine"][];
+            /** Subtotal */
+            subtotal: string;
+            /** Line Discounts */
+            line_discounts: string;
+            /** Bill Discount */
+            bill_discount: string;
+            /** Total */
+            total: string;
+            /** Discount Percent */
+            discount_percent: number;
+            /** Max Discount Percent */
+            max_discount_percent: number;
+            /**
+             * Approval Needed
+             * @description Why a pharmacist/owner must approve
+             */
+            approval_needed: string[];
+            /**
+             * Problems
+             * @description Blocking; the sale cannot complete
+             */
+            problems: string[];
+            /** Warnings */
+            warnings: string[];
+        };
         /** ReadyOut */
         ReadyOut: {
             /**
@@ -1782,6 +2165,42 @@ export interface components {
         RejectIn: {
             /** Reason */
             reason: string;
+        };
+        /** ReturnIn */
+        ReturnIn: {
+            /** Lines */
+            lines: components["schemas"]["ReturnLineIn"][];
+            /** Reason */
+            reason: string;
+            approval?: components["schemas"]["Approval"] | null;
+        };
+        /** ReturnLineIn */
+        ReturnLineIn: {
+            /** Sale Line Id */
+            sale_line_id: number;
+            /**
+             * Qty
+             * @description In the sale line's unit
+             */
+            qty: number;
+            /** Resaleable */
+            resaleable: boolean;
+        };
+        /** ReturnOut */
+        ReturnOut: {
+            /** Id */
+            id: number;
+            /** Sale Id */
+            sale_id: number;
+            /** Refund Total */
+            refund_total: string;
+            /** Lines */
+            lines: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** RoleOut */
         RoleOut: {
@@ -1803,6 +2222,169 @@ export interface components {
             code: string;
             /** Name */
             name: string;
+        };
+        /** SaleIn */
+        SaleIn: {
+            /** Lines */
+            lines: components["schemas"]["CartLine"][];
+            /**
+             * Bill Discount
+             * @default 0
+             */
+            bill_discount: number | string;
+            /** Customer Name */
+            customer_name?: string | null;
+            /**
+             * Payment Method
+             * @enum {string}
+             */
+            payment_method: "cash" | "card" | "wallet";
+            /** Amount Received */
+            amount_received?: number | string | null;
+            approval?: components["schemas"]["Approval"] | null;
+            /**
+             * Hold Id
+             * @description Delete this held bill once sold
+             */
+            hold_id?: number | null;
+        };
+        /** SaleLineOut */
+        SaleLineOut: {
+            /** Id */
+            id: number;
+            /** Product Id */
+            product_id: number;
+            /** Description */
+            description: string;
+            /** Unit */
+            unit: string;
+            /** Qty */
+            qty: number;
+            /** Base Qty */
+            base_qty: number;
+            /** Unit Price */
+            unit_price: string;
+            /** Discount */
+            discount: string;
+            /** Line Total */
+            line_total: string;
+            /** Returned Base Qty */
+            returned_base_qty: number;
+            /** Batches */
+            batches: components["schemas"]["Allocation"][];
+            /** Prescription */
+            prescription: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** SaleOut */
+        SaleOut: {
+            /** Id */
+            id: number;
+            /** Receipt No */
+            receipt_no: string;
+            /**
+             * Business Date
+             * Format: date
+             */
+            business_date: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Cashier */
+            cashier: string | null;
+            /** Approved By */
+            approved_by: string | null;
+            /** Customer Name */
+            customer_name: string | null;
+            /** Subtotal */
+            subtotal: string;
+            /** Line Discounts */
+            line_discounts: string;
+            /** Bill Discount */
+            bill_discount: string;
+            /** Total */
+            total: string;
+            /**
+             * Payment Method
+             * @enum {string}
+             */
+            payment_method: "cash" | "card" | "wallet";
+            /** Amount Received */
+            amount_received: string | null;
+            /** Change Due */
+            change_due: string | null;
+            /** Refunded */
+            refunded: string;
+            /** Lines */
+            lines: components["schemas"]["SaleLineOut"][];
+            /** Pharmacy */
+            pharmacy: {
+                [key: string]: string;
+            };
+        };
+        /** SaleSummary */
+        SaleSummary: {
+            /** Id */
+            id: number;
+            /** Receipt No */
+            receipt_no: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Cashier */
+            cashier: string | null;
+            /** Total */
+            total: string;
+            /**
+             * Payment Method
+             * @enum {string}
+             */
+            payment_method: "cash" | "card" | "wallet";
+            /** Items */
+            items: number;
+        };
+        /** SearchHit */
+        SearchHit: {
+            /** Product Id */
+            product_id: number;
+            /** Brand Name */
+            brand_name: string;
+            /** Generic Name */
+            generic_name: string;
+            /** Strength */
+            strength: string;
+            /** Dosage Form */
+            dosage_form: string;
+            /** Pack Size */
+            pack_size: string;
+            /** Base Unit */
+            base_unit: string;
+            /** Price Unit */
+            price_unit: string;
+            /** Units */
+            units: components["schemas"]["UnitPrice"][];
+            /**
+             * Available
+             * @description Sellable (non-expired) stock in base units
+             */
+            available: number;
+            /** Nearest Expiry */
+            nearest_expiry: string | null;
+            /** Days To Expiry */
+            days_to_expiry: number | null;
+            /** Near Expiry */
+            near_expiry: boolean;
+            /** Is Controlled */
+            is_controlled: boolean;
+            /** Requires Prescription */
+            requires_prescription: boolean;
+            /** Is Active */
+            is_active: boolean;
         };
         /** SettingIn */
         SettingIn: {
@@ -1974,6 +2556,15 @@ export interface components {
             name: string;
             /** Factor */
             factor: number;
+        };
+        /** UnitPrice */
+        UnitPrice: {
+            /** Unit */
+            unit: string;
+            /** Factor */
+            factor: number;
+            /** Price */
+            price: string | null;
         };
         /** UserCreateIn */
         UserCreateIn: {
@@ -3871,6 +4462,368 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InvoiceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_api_v1_pos_search_get: {
+        parameters: {
+            query: {
+                q: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchHit"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    products_api_v1_pos_products_get: {
+        parameters: {
+            query: {
+                ids: number[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchHit"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    quote_api_v1_pos_quote_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Cart"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_sales_api_v1_pos_sales_get: {
+        parameters: {
+            query?: {
+                on?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaleSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sell_api_v1_pos_sales_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_sale_api_v1_pos_sales__sale_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sale_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_return_api_v1_pos_sales__sale_id__returns_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sale_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReturnIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    holds_api_v1_pos_holds_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HoldOut"][];
+                };
+            };
+        };
+    };
+    hold_api_v1_pos_holds_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HoldIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HoldOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    drop_hold_api_v1_pos_holds__hold_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hold_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    day_summary_api_v1_pos_closings_today_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DaySummary"];
+                };
+            };
+        };
+    };
+    close_day_api_v1_pos_closings_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClosingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DaySummary"];
                 };
             };
             /** @description Validation Error */

@@ -9,7 +9,7 @@ Adding a setting: append a SettingDef below. No migration is needed.
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-Kind = Literal["choice", "int", "bool"]
+Kind = Literal["choice", "int", "bool", "text"]
 
 
 @dataclass(frozen=True)
@@ -101,6 +101,61 @@ DEFINITIONS += (
         default=5,
         min_value=0,
         max_value=100,
+    ),
+)
+
+MAX_DISCOUNT = "pos.max_discount_percent"
+PHARMACY_NAME = "pharmacy.name"
+PHARMACY_ADDRESS = "pharmacy.address"
+PHARMACY_PHONE = "pharmacy.phone"
+PHARMACY_LICENCE = "pharmacy.licence_no"
+
+DEFINITIONS += (
+    SettingDef(
+        key=MAX_DISCOUNT,
+        label="Counter discount limit",
+        description="Discounts above this % of the bill need a pharmacist or owner to approve.",
+        group="Point of sale",
+        kind="int",
+        default=5,
+        min_value=0,
+        max_value=100,
+    ),
+    SettingDef(
+        key=PHARMACY_NAME,
+        label="Pharmacy name",
+        description="Printed on receipts and shown in the online store.",
+        group="Pharmacy",
+        kind="text",
+        default="PharmNetix Pharmacy",
+        max_value=80,
+    ),
+    SettingDef(
+        key=PHARMACY_ADDRESS,
+        label="Address",
+        description="Printed on receipts.",
+        group="Pharmacy",
+        kind="text",
+        default="",
+        max_value=160,
+    ),
+    SettingDef(
+        key=PHARMACY_PHONE,
+        label="Phone",
+        description="Printed on receipts.",
+        group="Pharmacy",
+        kind="text",
+        default="",
+        max_value=30,
+    ),
+    SettingDef(
+        key=PHARMACY_LICENCE,
+        label="Drug sale licence no.",
+        description="Required on receipts and in the online store (REQ-STR-11).",
+        group="Pharmacy",
+        kind="text",
+        default="",
+        max_value=60,
     ),
 )
 

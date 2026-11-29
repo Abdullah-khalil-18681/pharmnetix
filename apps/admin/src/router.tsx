@@ -32,6 +32,18 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <DashboardPage /> },
       {
+        path: "pos",
+        ...guarded("pos.sell", () =>
+          import("@/pages/pos/CounterPage").then((m) => ({ Page: m.CounterPage })),
+        ),
+      },
+      {
+        path: "pos/sales",
+        ...guarded("pos.sell", () =>
+          import("@/pages/pos/SalesPage").then((m) => ({ Page: m.SalesPage })),
+        ),
+      },
+      {
         path: "products",
         lazy: async () => {
           const { ProductsPage } = await import("@/pages/products/ProductsPage");

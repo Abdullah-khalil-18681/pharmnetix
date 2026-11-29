@@ -59,6 +59,8 @@ class Product(Base):
     dosage_form: Mapped[str] = mapped_column(String(30))
     pack_size: Mapped[str] = mapped_column(String(60))
     base_unit: Mapped[str] = mapped_column(String(30))
+    # MRP and retail price are for ONE of these (e.g. "box"), as printed on the pack.
+    price_unit: Mapped[str] = mapped_column(String(30))
     manufacturer: Mapped[str | None] = mapped_column(String(120))
     category_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("categories.id"))
     mrp: Mapped[Decimal | None] = mapped_column(Money)

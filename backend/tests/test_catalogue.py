@@ -129,15 +129,24 @@ async def test_update_records_price_change_and_audit(
     db_session: AsyncSession, make_client: ClientFactory
 ) -> None:
     ph = await as_role(db_session, make_client, "pharmacist")
-    pid = (await ph.post(PRODUCTS, json=PANADOL)).json()["id"]
+    created = (await ph.post(PRODUCTS, json=PANADOL)).json()
+    pid = created["id"]
+    assert created["price_unit"] == "box"  # default: the largest pack
+
+    # Prices are per box, so the box unit cannot silently disappear.
+    res = await ph.patch(f"{PRODUCTS}/{pid}", json={"units": [{"name": "strip", "factor": 10}]})
+    assert res.status_code == 422
+    assert res.json()["error"]["details"][0]["field"] == "price_unit"
 
     res = await ph.patch(
         f"{PRODUCTS}/{pid}",
-        json={"retail_price": "145.50", "barcodes": ["8964000123456", "1234567890"],
+        json={"retail_price": "145.50", "price_unit": "strip",
+              "barcodes": ["8964000123456", "1234567890"],
               "units": [{"name": "strip", "factor": 10}]},
     )  # fmt: skip
     assert res.status_code == 200, res.text
     body = res.json()
+    assert body["price_unit"] == "strip"
     assert body["barcodes"] == ["1234567890", "8964000123456"]
     assert [u["name"] for u in body["units"]] == ["strip"]
 
@@ -188,10 +197,10 @@ async def test_search_speed_with_25k_products(db_session: AsyncSession) -> None:
     await db_session.execute(
         text(
             "INSERT INTO products (brand_name, generic_name, strength, dosage_form, pack_size, "
-            "base_unit, dedupe_key) "
+            "base_unit, price_unit, dedupe_key) "
             "SELECT initcap(substr(md5('b' || g), 1, 7)) || ' ' || "
             "(ARRAY['Forte', 'Plus', 'DS', 'XR', ''])[g % 5 + 1], "
-            "substr(md5('g' || (g % 4000)), 1, 9), '10 mg', 'tablet', '10x10', 'tablet', "
+            "substr(md5('g' || (g % 4000)), 1, 9), '10 mg', 'tablet', '10x10', 'tablet', 'tablet', "
             "'k' || g FROM generate_series(1, 25000) g"
         )
     )

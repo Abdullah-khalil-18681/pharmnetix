@@ -35,6 +35,7 @@ from app.modules.catalogue.models import (
     ProductBarcode,
     ProductUnit,
 )
+from app.modules.catalogue.pricing import check_price_unit, default_price_unit
 from app.modules.catalogue.schemas import (
     CategoryIn,
     CategoryUpdate,
@@ -80,6 +81,7 @@ def snapshot(p: Product) -> dict[str, Any]:
         "dosage_form": p.dosage_form,
         "pack_size": p.pack_size,
         "base_unit": p.base_unit,
+        "price_unit": p.price_unit,
         "manufacturer": p.manufacturer,
         "category_id": p.category_id,
         "mrp": str(p.mrp) if p.mrp is not None else None,
@@ -245,6 +247,8 @@ class CatalogueService:
         codes = list(dict.fromkeys(data.barcodes))
         await self._check_barcodes(codes, exclude_id=None)
         _check_units(data.base_unit, [u.name for u in data.units])
+        if data.price_unit:
+            check_price_unit(data.price_unit, data.base_unit, [u.name for u in data.units])
         await self._check_price_rules(data.is_active, data.mrp, data.retail_price)
 
         product = build_product(data, key, actor.id, codes)
@@ -298,15 +302,27 @@ class CatalogueService:
         codes = list(dict.fromkeys(data.barcodes)) if data.barcodes is not None else None
         if codes is not None:
             await self._check_barcodes(codes, exclude_id=product.id)
+        unit_names = [u.name for u in (data.units if data.units is not None else product.units)]
         if data.units is not None or "base_unit" in sent:
-            unit_names = [u.name for u in (data.units if data.units is not None else product.units)]
             _check_units(final["base_unit"], unit_names)
+        price_unit = (
+            data.price_unit if "price_unit" in sent and data.price_unit else product.price_unit
+        )
+        if price_unit not in {final["base_unit"], *unit_names}:
+            if "price_unit" in sent:
+                check_price_unit(price_unit, final["base_unit"], unit_names)
+            raise BusinessRuleError(
+                f"Prices are set per '{price_unit}', which this change removes. "
+                "Choose another unit for the prices first.",
+                details=[{"field": "price_unit", "issue": "unit removed"}],
+            )
         await self._check_price_rules(final["is_active"], final["mrp"], final["retail_price"])
 
         # 2. Apply.
         for f, value in final.items():
             setattr(product, f, value)
         product.dedupe_key = key
+        product.price_unit = price_unit
         if codes is not None:
             self._replace_barcodes(product, codes)
         if data.units is not None:
@@ -550,6 +566,8 @@ def build_product(data: ProductCreate, key: str, actor_id: int, codes: list[str]
         dosage_form=data.dosage_form,
         pack_size=data.pack_size,
         base_unit=data.base_unit,
+        price_unit=data.price_unit
+        or default_price_unit(data.base_unit, [(u.name, u.factor) for u in data.units]),
         manufacturer=data.manufacturer or None,
         category_id=data.category_id,
         mrp=data.mrp,

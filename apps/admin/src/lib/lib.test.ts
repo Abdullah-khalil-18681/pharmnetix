@@ -7,7 +7,7 @@ import { formatQty, toBase } from "./units";
 describe("visibleNav", () => {
   it("shows only items the user has permission for", () => {
     const cashier = visibleNav(["pos.sell", "orders.fulfil"]).map((i) => i.to);
-    expect(cashier).toEqual(["/", "/products", "/inventory"]);
+    expect(cashier).toEqual(["/", "/pos", "/pos/sales", "/products", "/inventory"]);
 
     const owner = visibleNav([
       "users.manage",

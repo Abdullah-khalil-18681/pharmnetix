@@ -157,6 +157,7 @@ async def _bare_batch(session: AsyncSession, *, qty: int, expires_in: int) -> Ba
         dosage_form="tablet",
         pack_size="10",
         base_unit="tablet",
+        price_unit="strip",
         dedupe_key=f"t{random.random()}",
         units=[ProductUnit(name="strip", factor=10)],
     )

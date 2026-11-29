@@ -3,3 +3,26 @@
 
 /* Let Tailwind see the class names used inside the shared UI package. */
 @source "../../../packages/ui/src";
+
+/* Receipts print on 80 mm thermal paper: only the receipt portal is printed. */
+.print-root {
+  display: none;
+}
+@media print {
+  @page {
+    size: 80mm auto;
+    margin: 3mm;
+  }
+  body > *:not(.print-root) {
+    display: none !important;
+  }
+  body {
+    background: white !important;
+  }
+  .print-root {
+    display: block;
+    width: 74mm;
+    color: black;
+    font-size: 11px;
+  }
+}

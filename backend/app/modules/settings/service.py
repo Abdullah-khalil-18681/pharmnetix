@@ -47,6 +47,13 @@ def _validate(d: SettingDef, value: Any) -> Any:
                 details=[{"field": "value", "issue": f"choose one of: {', '.join(allowed)}"}],
             )
         return value
+    if d.kind == "text":
+        if not isinstance(value, str):
+            raise BusinessRuleError("Enter text.")
+        value = value.strip()
+        if d.max_value is not None and len(value) > d.max_value:
+            raise BusinessRuleError(f"Use at most {d.max_value} characters.")
+        return value
     if d.kind == "bool":
         if not isinstance(value, bool):
             raise BusinessRuleError("Choose on or off.")

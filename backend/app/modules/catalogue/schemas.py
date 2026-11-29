@@ -70,6 +70,9 @@ class ProductCreate(BaseModel):
     dosage_form: DosageForm
     pack_size: Annotated[Text, StringConstraints(max_length=60)]
     base_unit: UnitName = "unit"
+    price_unit: UnitName | None = Field(
+        default=None, description="Unit the MRP/retail price is for; default: the largest unit"
+    )
     manufacturer: (
         Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] | None
     ) = None
@@ -94,6 +97,7 @@ class ProductUpdate(BaseModel):
     dosage_form: DosageForm | None = None
     pack_size: Annotated[Text, StringConstraints(max_length=60)] | None = None
     base_unit: UnitName | None = None
+    price_unit: UnitName | None = None
     manufacturer: (
         Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] | None
     ) = None
@@ -120,6 +124,7 @@ class ProductOut(BaseModel):
     dosage_form: str
     pack_size: str
     base_unit: str
+    price_unit: str
     manufacturer: str | None
     category: CategoryRef | None
     mrp: Decimal | None
@@ -148,6 +153,7 @@ class ProductOut(BaseModel):
             dosage_form=p.dosage_form,
             pack_size=p.pack_size,
             base_unit=p.base_unit,
+            price_unit=p.price_unit,
             manufacturer=p.manufacturer,
             category=CategoryRef.model_validate(p.category) if p.category else None,
             mrp=p.mrp,

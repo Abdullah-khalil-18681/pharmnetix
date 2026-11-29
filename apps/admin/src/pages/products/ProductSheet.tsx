@@ -53,6 +53,7 @@ const schema = z
     dosage_form: z.string().min(1, "Choose a form."),
     pack_size: z.string().trim().min(1, "Enter the pack size, e.g. 10x10.").max(60),
     base_unit: z.string().trim().min(1, "Enter the smallest unit sold.").max(30),
+    price_unit: z.string(),
     manufacturer: z.string().trim().max(120),
     category_id: z.string(),
     mrp: money,
@@ -82,6 +83,7 @@ const EMPTY: Values = {
   dosage_form: "tablet",
   pack_size: "",
   base_unit: "tablet",
+  price_unit: "",
   manufacturer: "",
   category_id: "",
   mrp: "",
@@ -102,6 +104,7 @@ function toValues(p: ProductOut): Values {
     dosage_form: p.dosage_form,
     pack_size: p.pack_size,
     base_unit: p.base_unit,
+    price_unit: p.price_unit,
     manufacturer: p.manufacturer ?? "",
     category_id: p.category ? String(p.category.id) : "",
     mrp: p.mrp ?? "",
@@ -123,6 +126,8 @@ function toBody(v: Values, confirmDuplicate: boolean) {
     dosage_form: v.dosage_form,
     pack_size: v.pack_size,
     base_unit: v.base_unit,
+    // "" = automatic: the server prices the largest pack.
+    price_unit: v.price_unit || null,
     manufacturer: v.manufacturer || null,
     category_id: v.category_id ? Number(v.category_id) : null,
     mrp: v.mrp || null,
@@ -135,6 +140,25 @@ function toBody(v: Values, confirmDuplicate: boolean) {
     units: v.units.map((u) => ({ name: u.name, factor: Number(u.factor) })),
     confirm_duplicate: confirmDuplicate,
   };
+}
+
+type UnitChoice = { name: string; factor: number };
+
+/** The base unit plus every named larger unit, smallest first. */
+function priceUnitChoices(
+  baseUnit: string,
+  rows: { name: string; factor: string }[],
+): UnitChoice[] {
+  const base = baseUnit.trim();
+  const larger = rows
+    .map((r) => ({ name: r.name.trim(), factor: Number(r.factor) }))
+    .filter((r) => r.name && r.name !== base && Number.isInteger(r.factor) && r.factor > 1)
+    .sort((a, b) => a.factor - b.factor);
+  return base ? [{ name: base, factor: 1 }, ...larger] : larger;
+}
+
+function autoPriceUnit(choices: UnitChoice[]): UnitChoice | undefined {
+  return choices.at(-1);
 }
 
 type Props = { open: boolean; product: ProductOut | null; onClose: () => void };
@@ -213,11 +237,13 @@ function DetailsForm({ product, onDone }: { product: ProductOut | null; onDone: 
   const { errors } = form.formState;
   const units = useFieldArray({ control: form.control, name: "units" });
 
-  const [mrp, price, controlled, baseUnit, barcodes] = useWatch({
+  const [mrp, price, controlled, baseUnit, barcodes, unitRows, priceUnit] = useWatch({
     control: form.control,
-    name: ["mrp", "retail_price", "is_controlled", "base_unit", "barcodes"],
+    name: ["mrp", "retail_price", "is_controlled", "base_unit", "barcodes", "units", "price_unit"],
   });
   const aboveMrp = mrp !== "" && price !== "" && Number(price) > Number(mrp);
+  const unitChoices = priceUnitChoices(baseUnit, unitRows);
+  const perUnit = unitChoices.find((u) => u.name === priceUnit) ?? autoPriceUnit(unitChoices);
 
   const save = useMutation({
     mutationFn: async ({ values, confirm }: { values: Values; confirm: boolean }) => {
@@ -478,9 +504,33 @@ function DetailsForm({ product, onDone }: { product: ProductOut | null; onDone: 
               Your role can view prices but not change them. A pharmacist or owner sets prices.
             </p>
           )}
+          <Field
+            label="Prices are per"
+            htmlFor="p-price-unit"
+            error={errors.price_unit?.message}
+            hint={
+              perUnit && perUnit.factor > 1
+                ? `Enter the price printed on one ${perUnit.name} (${perUnit.factor} ${baseUnit}). Smaller units are worked out at the counter.`
+                : "Enter the price of one unit, as printed on the pack."
+            }
+          >
+            <Select
+              id="p-price-unit"
+              className="max-w-60"
+              disabled={!canPrice}
+              {...form.register("price_unit")}
+            >
+              <option value="">Largest pack (automatic)</option>
+              {unitChoices.map((u) => (
+                <option key={u.name} value={u.name}>
+                  {u.factor > 1 ? `${u.name} (${u.factor} ${baseUnit})` : u.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field
-              label="MRP (Rs)"
+              label={`MRP (Rs per ${perUnit?.name ?? "pack"})`}
               htmlFor="p-mrp"
               error={errors.mrp?.message}
               hint="Maximum retail price set by DRAP."
@@ -493,7 +543,11 @@ function DetailsForm({ product, onDone }: { product: ProductOut | null; onDone: 
                 aria-invalid={!!errors.mrp}
               />
             </Field>
-            <Field label="Retail price (Rs)" htmlFor="p-price" error={errors.retail_price?.message}>
+            <Field
+              label={`Retail price (Rs per ${perUnit?.name ?? "pack"})`}
+              htmlFor="p-price"
+              error={errors.retail_price?.message}
+            >
               <Input
                 id="p-price"
                 inputMode="decimal"

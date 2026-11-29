@@ -196,7 +196,9 @@ export function ProductsPage() {
                 </TD>
                 <TD className="text-right tabular-nums">
                   <p className="font-medium text-slate-900">{formatPKR(p.retail_price)}</p>
-                  <p className="text-[12px] text-slate-400">MRP {formatPKR(p.mrp)}</p>
+                  <p className="text-[12px] text-slate-400">
+                    MRP {formatPKR(p.mrp)} · per {p.price_unit}
+                  </p>
                 </TD>
                 <TD>
                   <div className="flex flex-wrap gap-1">
