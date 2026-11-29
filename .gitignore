@@ -36,3 +36,7 @@ Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Product datasets: third-party data with no redistribution licence; only the converter is shared
+ProductsDataset/*
+!ProductsDataset/convert_to_template.py

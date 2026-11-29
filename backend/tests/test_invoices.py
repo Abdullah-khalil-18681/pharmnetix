@@ -160,6 +160,41 @@ async def test_review_edits_recompute_flags(
     assert fixed["extracted"]["expiry_text"] == "07/2028"
 
 
+async def test_invoice_without_batches_needs_them_typed_at_review(
+    invoice_app: FastAPI,
+    db_session: AsyncSession,
+    make_client: ClientFactory,
+    engine_state: dict[str, Any],
+) -> None:
+    # FMCG distributors print no batch or expiry; the quantity on row 2 is unreadable.
+    engine_state["factory"] = lambda: FakeEngine(
+        [
+            "FRIEND TRADER | BISMARK",
+            "Invoice No.: 5455 | Date: 19/11/2026",
+            "2 | ME time Milk M-P | ; | | _ 34290 | 13.72 (4.00%) | 329.18] | 329.18",
+            "3 | High tea Zeera H-R | 2 | | 304.80 | 12.19 (4.00%) | 292.61| 585.22",
+            "Sub Amount | 1,243.58",
+        ]
+    )
+    ph = await as_role(db_session, make_client, "pharmacist")
+    inv = await upload(ph, png())
+    assert inv["processing_error"] is None
+    milk, tea = inv["lines"]
+    assert milk["batch_no"] is None and milk["expiry_date"] is None
+    assert {"missing_batch", "missing_expiry", "qty_inferred"} <= set(milk["flags"])
+    assert "qty_inferred" not in tea["flags"] and tea["quantity"] == 2
+
+    # Typing the batch and expiry from the pack and confirming the quantity clears them.
+    url = f"{INVOICES}/{inv['id']}/lines/{milk['id']}"
+    fixed = (
+        await ph.patch(url, json={"batch_no": "EG2611", "expiry_text": "5/2027", "quantity": 1})
+    ).json()
+    assert not {"missing_batch", "missing_expiry"} & set(fixed["flags"])
+    assert "qty_inferred" in fixed["flags"]  # same value as worked out: still worth a look
+    fixed = (await ph.patch(url, json={"quantity": 2})).json()
+    assert "qty_inferred" not in fixed["flags"]
+
+
 async def test_ocr_unavailable_falls_back_to_manual_entry(
     invoice_app: FastAPI,
     db_session: AsyncSession,

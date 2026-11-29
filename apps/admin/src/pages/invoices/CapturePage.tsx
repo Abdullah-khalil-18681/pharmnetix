@@ -17,8 +17,21 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { uploadInvoice } from "@/lib/invoices";
 
-type Shot = { id: string; blob: Blob; url: string };
+type Shot = { id: string; blob: Blob; url: string; longSide?: number };
 const MAX_PAGES = 10;
+/** Below this the small batch/expiry print is ~12 px tall and OCR misreads letters (6J051 -> 63051). */
+const MIN_LONG_SIDE = 2000;
+
+async function longSide(blob: Blob): Promise<number | undefined> {
+  try {
+    const bmp = await createImageBitmap(blob);
+    const side = Math.max(bmp.width, bmp.height);
+    bmp.close();
+    return side;
+  } catch {
+    return undefined;
+  }
+}
 
 /**
  * One capture screen for every camera (REQ-IVP-01, PNX-051): a phone's rear camera, a counter
@@ -81,11 +94,19 @@ export function CapturePage() {
   useEffect(() => () => shotsRef.current.forEach((s) => URL.revokeObjectURL(s.url)), []);
 
   const add = useCallback((blob: Blob) => {
+    const id = crypto.randomUUID();
     setShots((prev) =>
-      prev.length >= MAX_PAGES
-        ? prev
-        : [...prev, { id: crypto.randomUUID(), blob, url: URL.createObjectURL(blob) }],
+      prev.length >= MAX_PAGES ? prev : [...prev, { id, blob, url: URL.createObjectURL(blob) }],
     );
+    void longSide(blob).then((side) => {
+      setShots((prev) => prev.map((s) => (s.id === id ? { ...s, longSide: side } : s)));
+      if (side && side < MIN_LONG_SIDE) {
+        toast.warning("This photo is small, so some text may be misread", {
+          description: `${side} px on the long side; ${MIN_LONG_SIDE}+ reads best. Take it with the camera here, or send the original photo (WhatsApp: attach as Document).`,
+          duration: 9000,
+        });
+      }
+    });
   }, []);
 
   const snap = () => {
@@ -233,6 +254,11 @@ export function CapturePage() {
                       <span className="absolute left-1 top-1 rounded-md bg-slate-900/70 px-1.5 text-[11px] font-medium text-white">
                         {i + 1}
                       </span>
+                      {s.longSide !== undefined && s.longSide < MIN_LONG_SIDE && (
+                        <span className="absolute inset-x-1 bottom-1 rounded-md bg-amber-500/90 px-1 text-center text-[10px] font-medium text-white">
+                          Low resolution
+                        </span>
+                      )}
                       <button
                         onClick={() => {
                           URL.revokeObjectURL(s.url);
@@ -267,7 +293,8 @@ export function CapturePage() {
               <li>• Put the invoice on a plain, dark surface.</li>
               <li>• Fit the whole page inside the corners.</li>
               <li>• Hold the phone flat above the page; avoid glare.</li>
-              <li>• Use the camera here, not a forwarded WhatsApp photo.</li>
+              <li>• Use the camera here, not a forwarded WhatsApp photo (it shrinks the image).</li>
+              <li>• Ticks or circles over the quantity are fine: it is worked out and flagged.</li>
             </ul>
           </GlassCard>
         </div>

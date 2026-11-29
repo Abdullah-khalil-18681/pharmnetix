@@ -77,6 +77,11 @@ def compute_flags(line: InvoiceLine, threshold: float) -> list[str]:
     original = (line.extracted or {}).get("expiry_text")
     if (line.extracted or {}).get("expiry_corrected") and line.expiry_text == original:
         flags.append(parser.FLAG_EXPIRY_CORRECTED)
+    # Quantity worked out from amount / rate (unreadable or ticked on paper): until a person
+    # changes or re-enters it.
+    extracted = line.extracted or {}
+    if extracted.get("qty_inferred") and line.quantity == extracted.get("quantity"):
+        flags.append(parser.FLAG_QTY_INFERRED)
     return flags
 
 
@@ -183,8 +188,8 @@ class InvoiceService:
             line = InvoiceLine(
                 line_no=n,
                 description=p.description,
-                batch_no=p.batch_no,
-                expiry_text=p.expiry_text,
+                batch_no=p.batch_no or None,  # none printed: typed from the pack at review
+                expiry_text=p.expiry_text or None,
                 expiry_date=p.expiry_date,
                 quantity=p.quantity,
                 rate=p.rate,
@@ -199,6 +204,7 @@ class InvoiceService:
                     "batch_no": p.batch_no,
                     "expiry_text": p.expiry_text,
                     "expiry_corrected": parser.FLAG_EXPIRY_CORRECTED in p.flags,
+                    "qty_inferred": parser.FLAG_QTY_INFERRED in p.flags,
                     "quantity": p.quantity,
                     "rate": str(p.rate) if p.rate is not None else None,
                     "line_total": str(p.line_total) if p.line_total is not None else None,

@@ -27,6 +27,7 @@ export const FLAGS: Record<string, { label: string; tone: Tone; icon: LucideIcon
   missing_rate: { label: "No rate", tone: "danger", icon: TriangleAlert },
   qty_rate_amount_mismatch: { label: "Qty × rate ≠ amount", tone: "warning", icon: Calculator },
   expiry_corrected: { label: "Expiry auto-corrected", tone: "info", icon: Sparkles },
+  qty_inferred: { label: "Quantity worked out: check", tone: "warning", icon: Calculator },
   price_change: { label: "Price changed", tone: "warning", icon: TrendingUp },
 };
 
