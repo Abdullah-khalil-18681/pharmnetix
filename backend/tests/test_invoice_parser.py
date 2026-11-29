@@ -62,6 +62,7 @@ def test_non_product_rows_are_ignored() -> None:
     assert parser.parse_line("§ CNIC# Tas | SHOP 38201-1402 danas NO S", TODAY) is None
     assert parser.parse_line("612 | 0 | 0 | 0.00 | 0.00 | 612", TODAY) is None
     assert parser.parse_line("Advance Tax u/s 236(h) | 27.54", TODAY) is None
+    assert parser.parse_line("Net Amount | 1645.28", TODAY) is None  # not batch 164 + exp 5.28
 
 
 def test_unreadable_amounts_are_flagged_not_guessed() -> None:

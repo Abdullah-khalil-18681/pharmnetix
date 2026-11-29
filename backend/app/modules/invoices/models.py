@@ -56,6 +56,10 @@ class Invoice(Base):
     decided_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     reject_reason: Mapped[str | None] = mapped_column(Text)
+    # Hash of supplier, number, date, total and (batch, qty) lines; set on confirmation and used
+    # to spot the same paper invoice being entered twice (REQ-IVP-08).
+    fingerprint: Mapped[str | None] = mapped_column(String(64), index=True)
+    duplicate_override: Mapped[str | None] = mapped_column(Text)
 
     pages: Mapped[list["InvoicePage"]] = relationship(
         lazy="selectin", cascade="all, delete-orphan", order_by="InvoicePage.page_no"

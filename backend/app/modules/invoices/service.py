@@ -21,13 +21,14 @@ from app.modules.audit import service as audit
 from app.modules.auth.models import User
 from app.modules.auth.service import ClientInfo
 from app.modules.catalogue.models import Product
+from app.modules.invoices import confirm as confirming
 from app.modules.invoices import matcher, parser, preprocess
 from app.modules.invoices.models import Invoice, InvoiceLine, InvoicePage
 from app.modules.invoices.ocr import OcrEngine, OcrUnavailableError, layout_text, mean_confidence
 from app.modules.invoices.schemas import HeaderUpdate, LineCreate, LineFields
 from app.modules.invoices.storage import MAX_BYTES, MAX_PAGES, InvoiceStorage, sniff
 from app.modules.settings import service as settings
-from app.modules.settings.registry import MATCH_THRESHOLD
+from app.modules.settings.registry import MATCH_THRESHOLD, PRICE_CHANGE_LIMIT
 from app.modules.suppliers.models import Supplier
 
 log = logging.getLogger("pharmnetix.invoices")
@@ -204,7 +205,7 @@ class InvoiceService:
                     "product_id": match.product_id if match else None,
                 },
             )
-            line.flags = compute_flags(line, threshold)
+            await self._reflag(line, invoice.id, threshold)
             invoice.lines.append(line)
         invoice.ocr_confidence = round(sum(r.confidence for r in results) / len(results), 3)
         invoice.processing_seconds = round(time.perf_counter() - started, 2)
@@ -292,7 +293,7 @@ class InvoiceService:
             flags=[],
         )
         invoice.lines.append(line)
-        await self._apply(line, data, data.model_fields_set - {"description"})
+        await self._apply(line, data, data.model_fields_set - {"description"}, invoice.id)
         await self.session.commit()
         return line
 
@@ -304,7 +305,7 @@ class InvoiceService:
         line = next((x for x in invoice.lines if x.id == line_id), None)
         if line is None:
             raise NotFoundError("Line not found.")
-        await self._apply(line, data, data.model_fields_set)
+        await self._apply(line, data, data.model_fields_set, invoice.id)
         await self.session.commit()
         return line
 
@@ -317,7 +318,9 @@ class InvoiceService:
         invoice.lines.remove(line)
         await self.session.commit()
 
-    async def _apply(self, line: InvoiceLine, data: LineFields, sent: set[str]) -> None:
+    async def _apply(
+        self, line: InvoiceLine, data: LineFields, sent: set[str], invoice_id: int
+    ) -> None:
         if "product_id" in sent and data.product_id is not None:
             product = await self.session.get(Product, data.product_id)
             if product is None:
@@ -345,8 +348,26 @@ class InvoiceService:
             if f == "batch_no" and value:
                 value = value.upper()
             setattr(line, f, value)
-        threshold = int(await settings.get(self.session, MATCH_THRESHOLD)) / 100
-        line.flags = compute_flags(line, threshold)
+        await self._reflag(line, invoice_id)
+
+    async def _reflag(
+        self, line: InvoiceLine, invoice_id: int, threshold: float | None = None
+    ) -> None:
+        """Basic checks plus the price comparison with the last confirmed purchase."""
+        if threshold is None:
+            threshold = int(await settings.get(self.session, MATCH_THRESHOLD)) / 100
+        flags = compute_flags(line, threshold)
+        if line.product_id:
+            product = await self.session.get(Product, line.product_id)
+            info = (
+                await confirming.price_info(self.session, line, product, invoice_id)
+                if product
+                else None
+            )
+            limit = int(await settings.get(self.session, PRICE_CHANGE_LIMIT))
+            if info and abs(info.change_pct) > limit:
+                flags.append("price_change")
+        line.flags = flags
 
     def _require_editable(self, invoice: Invoice) -> None:
         if invoice.status not in EDITABLE:

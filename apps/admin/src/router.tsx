@@ -45,6 +45,24 @@ export const router = createBrowserRouter([
         ),
       },
       {
+        path: "invoices",
+        ...guarded("invoices.capture", () =>
+          import("@/pages/invoices/InvoicesPage").then((m) => ({ Page: m.InvoicesPage })),
+        ),
+      },
+      {
+        path: "invoices/new",
+        ...guarded("invoices.capture", () =>
+          import("@/pages/invoices/CapturePage").then((m) => ({ Page: m.CapturePage })),
+        ),
+      },
+      {
+        path: "invoices/:id",
+        ...guarded("invoices.capture", () =>
+          import("@/pages/invoices/ReviewPage").then((m) => ({ Page: m.ReviewPage })),
+        ),
+      },
+      {
         path: "inventory",
         lazy: async () => {
           const { StockPage } = await import("@/pages/inventory/StockPage");

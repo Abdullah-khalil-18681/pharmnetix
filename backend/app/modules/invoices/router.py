@@ -14,9 +14,12 @@ from app.modules.auth.deps import ClientDep, SessionDep, SettingsDep, require_pe
 from app.modules.auth.models import User
 from app.modules.auth.permissions import P
 from app.modules.catalogue.models import Product
+from app.modules.invoices import confirm as confirming
 from app.modules.invoices.models import Invoice, InvoiceLine
 from app.modules.invoices.ocr import OcrEngine, get_engine
 from app.modules.invoices.schemas import (
+    ConfirmIn,
+    DuplicateRef,
     HeaderUpdate,
     InvoiceOut,
     InvoiceSummaryOut,
@@ -24,6 +27,7 @@ from app.modules.invoices.schemas import (
     LineFields,
     LineOut,
     PageOut,
+    RejectIn,
     Status,
 )
 from app.modules.invoices.service import EngineFactory, InvoiceService
@@ -32,6 +36,7 @@ from app.modules.suppliers.models import Supplier
 
 router = APIRouter(prefix="/invoices", tags=["invoices"])
 Capturer = Annotated[User, Depends(require_permission(P.INVOICES_CAPTURE))]
+Confirmer = Annotated[User, Depends(require_permission(P.INVOICES_CONFIRM))]
 
 
 @lru_cache
@@ -126,6 +131,22 @@ def _summary(inv: Invoice, users: dict[int, str], suppliers: dict[int, str]) -> 
 
 async def _line_out(session: SessionDep, lines: list[InvoiceLine]) -> list[LineOut]:
     ids = {line.product_id for line in lines if line.product_id}
+    products = (
+        {
+            p.id: p
+            for p in (await session.scalars(select(Product).where(Product.id.in_(ids)))).unique()
+        }
+        if ids
+        else {}
+    )
+    prices: dict[int, confirming.PriceInfo | None] = {}
+    for line in lines:
+        product = products.get(line.product_id) if line.product_id else None
+        prices[line.id] = (
+            await confirming.price_info(session, line, product, line.invoice_id)
+            if product
+            else None
+        )
     names = (
         {
             pid: f"{brand} {strength}"
@@ -159,6 +180,8 @@ async def _line_out(session: SessionDep, lines: list[InvoiceLine]) -> list[LineO
             flags=line.flags or [],
             source=line.source,
             extracted=line.extracted,
+            last_rate=info.last_rate if (info := prices.get(line.id)) else None,
+            price_change_pct=round(info.change_pct, 1) if info else None,
         )
         for line in lines
     ]
@@ -188,6 +211,14 @@ async def _detail(session: SessionDep, inv: Invoice) -> InvoiceOut:
             for p in inv.pages
         ],
         lines=await _line_out(session, list(inv.lines)),
+        duplicates=[
+            DuplicateRef(
+                id=d.id, invoice_number=d.invoice_number, status=d.status, uploaded_at=d.uploaded_at
+            )
+            for d in await confirming.find_duplicates(session, inv)
+        ],
+        problems=await confirming.readiness(session, inv) if inv.status == "needs_review" else [],
+        duplicate_override=inv.duplicate_override,
     )
 
 
@@ -301,3 +332,32 @@ async def update_line(
 @router.delete("/{invoice_id}/lines/{line_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_line(invoice_id: int, line_id: int, actor: Capturer, svc: ServiceDep) -> None:
     await svc.delete_line(actor, invoice_id, line_id)
+
+
+@router.post("/{invoice_id}/confirm", response_model=InvoiceOut)
+async def confirm_invoice(
+    invoice_id: int,
+    body: ConfirmIn,
+    actor: Confirmer,
+    svc: ServiceDep,
+    session: SessionDep,
+    client: ClientDep,
+) -> InvoiceOut:
+    """Post the verified invoice into stock in one transaction (REQ-IVP-11/12)."""
+    invoice = await svc.get(invoice_id)
+    await confirming.confirm(session, invoice, actor, body.override_reason, client)
+    return await _detail(session, invoice)
+
+
+@router.post("/{invoice_id}/reject", response_model=InvoiceOut)
+async def reject_invoice(
+    invoice_id: int,
+    body: RejectIn,
+    actor: Confirmer,
+    svc: ServiceDep,
+    session: SessionDep,
+    client: ClientDep,
+) -> InvoiceOut:
+    invoice = await svc.get(invoice_id)
+    await confirming.reject(session, invoice, actor, body.reason, client)
+    return await _detail(session, invoice)

@@ -280,3 +280,196 @@ def test_real_tesseract_pipeline_on_rendered_invoice() -> None:
     batches = {line.batch_no for line in lines}
     assert {"262144", "262450"} <= batches, page.text
     assert parser.parse_header(page.text).invoice_number == "135577"
+
+
+# ---- slice 2: confirm, duplicates, price changes, reject -----------------------------------
+
+CONFIRMABLE = [
+    "Premier Sales (Private) Limited",
+    "No. 135577",
+    "Inv. Date 20-11-2026",
+    "| 1137 | * LOPRIN TABLETS 75 MG | 0.00 | 69.66 | 8 | 0 | 262144 16-28 | 557.28",
+    "2 22005 * MISAR 40MG TABLET 20S | 0.00 | 544.00 | 2 | 0 | 262450 7-28 | 1088",
+    "Net Amount | 1645.28",
+]
+
+
+def invoice_text(number: str, rate: str, total: str, batch: str) -> list[str]:
+    lines = list(CONFIRMABLE)
+    lines[1] = f"No. {number}"
+    lines[3] = f"| 1137 | * LOPRIN TABLETS 75 MG | 0.00 | {rate} | 8 | 0 | {batch} 16-28 | {total}"
+    return lines
+
+
+async def stock_of(client: AsyncClient, q: str) -> int:
+    items = (await client.get("/api/v1/inventory/stock", params={"q": q})).json()["items"]
+    return int(items[0]["on_hand"])
+
+
+async def loprin_batch(client: AsyncClient, db_session: AsyncSession) -> dict[str, Any]:
+    pid = await db_session.scalar(select(Product.id).where(Product.brand_name == "Loprin"))
+    batches: list[dict[str, Any]] = (
+        await client.get(f"/api/v1/inventory/products/{pid}/batches")
+    ).json()
+    return batches[0]
+
+
+async def test_confirm_posts_stock_in_one_transaction(
+    invoice_app: FastAPI,
+    db_session: AsyncSession,
+    make_client: ClientFactory,
+    engine_state: dict[str, Any],
+) -> None:
+    engine_state["factory"] = lambda: FakeEngine(CONFIRMABLE)
+    ph = await as_role(db_session, make_client, "pharmacist")
+    await seed_catalogue(ph)
+    inv = await upload(ph, png())
+    assert inv["problems"] == [], inv["problems"]
+
+    res = await ph.post(f"{INVOICES}/{inv['id']}/confirm", json={})
+    assert res.status_code == 200, res.text
+    assert res.json()["status"] == "confirmed"
+
+    # 8 packs x 20 = 160 tablets of Loprin; 2 packs x 20 = 40 of Misar.
+    assert await stock_of(ph, "loprin") == 160
+    assert await stock_of(ph, "misar") == 40
+    batch = await loprin_batch(ph, db_session)
+    assert (batch["batch_no"], batch["expiry_date"], batch["cost_price"]) == (
+        "262144",
+        "2028-06-30",
+        "3.48",
+    )
+    assert batch["supplier"]["name"] == "Premier Sales (Pvt) Ltd"
+    moves = (await ph.get("/api/v1/inventory/movements", params={"type": "purchase_in"})).json()
+    assert {(m["ref_type"], m["ref_id"]) for m in moves["items"]} == {("invoice", str(inv["id"]))}
+
+    locked = await ph.patch(f"{INVOICES}/{inv['id']}", json={"invoice_number": "X"})
+    assert locked.status_code == 422
+
+
+async def test_not_ready_and_permissions(
+    invoice_app: FastAPI, db_session: AsyncSession, make_client: ClientFactory
+) -> None:
+    ph = await as_role(db_session, make_client, "pharmacist")
+    await seed_catalogue(ph)
+    inv = await upload(ph, png())  # PREMIER_TEXT: one line has no catalogue product
+    assert any("choose the product" in p for p in inv["problems"])
+
+    res = await ph.post(f"{INVOICES}/{inv['id']}/confirm", json={})
+    assert res.status_code == 422
+    assert any("choose the product" in d["issue"] for d in res.json()["error"]["details"])
+
+    clerk = await as_role(db_session, make_client, "inventory_clerk")
+    url = f"{INVOICES}/{inv['id']}"
+    assert (await clerk.post(f"{url}/confirm", json={})).status_code == 403
+    assert (await clerk.post(f"{url}/reject", json={"reason": "wrong one"})).status_code == 403
+
+
+async def test_duplicate_blocks_until_overridden(
+    invoice_app: FastAPI,
+    db_session: AsyncSession,
+    make_client: ClientFactory,
+    engine_state: dict[str, Any],
+) -> None:
+    engine_state["factory"] = lambda: FakeEngine(CONFIRMABLE)
+    ph = await as_role(db_session, make_client, "pharmacist")
+    await seed_catalogue(ph)
+    first = await upload(ph, png())
+    assert (await ph.post(f"{INVOICES}/{first['id']}/confirm", json={})).status_code == 200
+
+    again = await upload(ph, png())  # the same paper invoice scanned twice
+    assert [d["id"] for d in again["duplicates"]] == [first["id"]]
+    blocked = await ph.post(f"{INVOICES}/{again['id']}/confirm", json={})
+    assert blocked.status_code == 409
+    assert blocked.json()["error"]["code"] == "possible_duplicate"
+    assert await stock_of(ph, "loprin") == 160  # unchanged
+
+    reason = {"override_reason": "Second delivery with the same number"}
+    ok = await ph.post(f"{INVOICES}/{again['id']}/confirm", json=reason)
+    assert ok.status_code == 200
+    assert ok.json()["duplicate_override"] == "Second delivery with the same number"
+    assert await stock_of(ph, "loprin") == 320
+
+
+async def test_price_change_against_last_purchase(
+    invoice_app: FastAPI,
+    db_session: AsyncSession,
+    make_client: ClientFactory,
+    engine_state: dict[str, Any],
+) -> None:
+    engine_state["factory"] = lambda: FakeEngine(CONFIRMABLE)
+    ph = await as_role(db_session, make_client, "pharmacist")
+    await seed_catalogue(ph)
+    first = await upload(ph, png())
+    await ph.post(f"{INVOICES}/{first['id']}/confirm", json={})
+
+    engine_state["factory"] = lambda: FakeEngine(
+        invoice_text("135999", "80.00", "640.00", "262999")
+    )
+    second = await upload(ph, png())
+    line = next(x for x in second["lines"] if x["batch_no"] == "262999")
+    assert "price_change" in line["flags"]
+    assert line["last_rate"] == "69.66"
+    assert line["price_change_pct"] == pytest.approx(14.8, abs=0.1)
+
+
+async def test_bonus_lowers_cost_and_failed_confirm_rolls_back(
+    invoice_app: FastAPI,
+    db_session: AsyncSession,
+    make_client: ClientFactory,
+    engine_state: dict[str, Any],
+) -> None:
+    engine_state["factory"] = lambda: FakeEngine(CONFIRMABLE)
+    ph = await as_role(db_session, make_client, "pharmacist")
+    await seed_catalogue(ph)
+    misar = await db_session.scalar(select(Product.id).where(Product.brand_name == "Misar"))
+    # Misar batch 262450 is already on the shelf with a DIFFERENT expiry than the invoice says.
+    opening = {
+        "product_id": misar,
+        "batch_no": "262450",
+        "expiry_date": "2029-01-31",
+        "cost_price": "25.00",
+        "qty": 10,
+    }
+    assert (await ph.post("/api/v1/inventory/opening-stock", json=opening)).status_code == 201
+
+    inv = await upload(ph, png())
+    url = f"{INVOICES}/{inv['id']}"
+    loprin_line = next(x for x in inv["lines"] if x["batch_no"] == "262144")
+    await ph.patch(f"{url}/lines/{loprin_line['id']}", json={"bonus": 2})
+
+    failed = await ph.post(f"{url}/confirm", json={})
+    assert failed.status_code == 422
+    assert "already in stock with expiry" in failed.json()["error"]["message"]
+    # All or nothing: Loprin (processed before the failing line) was NOT added.
+    assert await stock_of(ph, "loprin") == 0
+    assert (await ph.get(url)).json()["status"] == "needs_review"
+
+    misar_line = next(x for x in inv["lines"] if x["batch_no"] == "262450")
+    await ph.patch(f"{url}/lines/{misar_line['id']}", json={"expiry_text": "01/2029"})
+    assert (await ph.post(f"{url}/confirm", json={})).status_code == 200
+    # 8 paid + 2 bonus packs = 200 tablets for Rs 557.28 -> Rs 2.79 each.
+    assert await stock_of(ph, "loprin") == 200
+    assert (await loprin_batch(ph, db_session))["cost_price"] == "2.79"
+    assert await stock_of(ph, "misar") == 50
+
+
+async def test_reject_keeps_stock_untouched(
+    invoice_app: FastAPI,
+    db_session: AsyncSession,
+    make_client: ClientFactory,
+    engine_state: dict[str, Any],
+) -> None:
+    engine_state["factory"] = lambda: FakeEngine(CONFIRMABLE)
+    ph = await as_role(db_session, make_client, "pharmacist")
+    await seed_catalogue(ph)
+    inv = await upload(ph, png())
+    url = f"{INVOICES}/{inv['id']}"
+    assert (await ph.post(f"{url}/reject", json={"reason": ""})).status_code == 422
+
+    res = await ph.post(f"{url}/reject", json={"reason": "Photo of the wrong invoice"})
+    assert res.status_code == 200
+    body = res.json()
+    assert (body["status"], body["reject_reason"]) == ("rejected", "Photo of the wrong invoice")
+    assert await stock_of(ph, "loprin") == 0
+    assert (await ph.post(f"{url}/confirm", json={})).status_code == 422

@@ -2,6 +2,7 @@ import {
   BookOpenText,
   Boxes,
   ClipboardCheck,
+  FileScan,
   LayoutDashboard,
   Package,
   ScrollText,
@@ -48,6 +49,14 @@ export const NAV: NavItem[] = [
     icon: Truck,
     section: "Catalogue",
     permission: "suppliers.manage",
+  },
+  {
+    to: "/invoices",
+    label: "Supplier invoices",
+    description: "Photograph deliveries; check and confirm into stock",
+    icon: FileScan,
+    section: "Inventory",
+    permission: "invoices.capture",
   },
   {
     to: "/inventory",

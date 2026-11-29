@@ -17,7 +17,9 @@ _MON = "|".join(MONTHS)
 
 # 262144 /6-28 | 265P316/8-31 | 1225345 /11-28 | 264D020 Apr-2028 | 4A722 9-28 | AB12 03/2027
 BATCH_EXPIRY = re.compile(
-    rf"(?P<batch>\b[A-Z0-9][A-Z0-9-]{{2,14}})\s*[/|\\]?\s*"
+    # A space or slash MUST separate batch and expiry, so a price like 1645.28 is never split
+    # into batch "164" + expiry "5.28".
+    rf"(?P<batch>\b[A-Z0-9][A-Z0-9-]{{2,14}})(?:\s*[/|\\]\s*|\s+)"
     rf"(?P<exp>(?:{_MON})[-/ ]?\d{{2,4}}|\d{{1,2}}[-/.]\d{{2,4}})\b",
     re.IGNORECASE,
 )

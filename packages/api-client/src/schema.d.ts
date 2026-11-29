@@ -691,6 +691,154 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Invoices */
+        get: operations["list_invoices_api_v1_invoices_get"];
+        put?: never;
+        /**
+         * Upload Invoice
+         * @description Stores the photos and starts reading them in the background (REQ-IVP-01, PERF-03).
+         */
+        post: operations["upload_invoice_api_v1_invoices_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoices/{invoice_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Invoice */
+        get: operations["get_invoice_api_v1_invoices__invoice_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Header */
+        patch: operations["update_header_api_v1_invoices__invoice_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/invoices/{invoice_id}/pages/{page_no}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Page Image
+         * @description The original photo, for the side-by-side verification screen (REQ-IVP-10).
+         */
+        get: operations["page_image_api_v1_invoices__invoice_id__pages__page_no__image_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoices/{invoice_id}/reprocess": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reprocess */
+        post: operations["reprocess_api_v1_invoices__invoice_id__reprocess_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoices/{invoice_id}/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Line */
+        post: operations["add_line_api_v1_invoices__invoice_id__lines_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoices/{invoice_id}/lines/{line_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Line */
+        delete: operations["delete_line_api_v1_invoices__invoice_id__lines__line_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Line */
+        patch: operations["update_line_api_v1_invoices__invoice_id__lines__line_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/invoices/{invoice_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Invoice
+         * @description Post the verified invoice into stock in one transaction (REQ-IVP-11/12).
+         */
+        post: operations["confirm_invoice_api_v1_invoices__invoice_id__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoices/{invoice_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject Invoice */
+        post: operations["reject_invoice_api_v1_invoices__invoice_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -780,6 +928,14 @@ export interface components {
              */
             file: string;
         };
+        /** Body_upload_invoice_api_v1_invoices_post */
+        Body_upload_invoice_api_v1_invoices_post: {
+            /**
+             * Files
+             * @description One photo per page, in page order
+             */
+            files: string[];
+        };
         /** CatalogueMeta */
         CatalogueMeta: {
             /** Dosage Forms */
@@ -819,6 +975,11 @@ export interface components {
             value: string;
             /** Label */
             label: string;
+        };
+        /** ConfirmIn */
+        ConfirmIn: {
+            /** Override Reason */
+            override_reason?: string | null;
         };
         /** CountCreateIn */
         CountCreateIn: {
@@ -939,6 +1100,23 @@ export interface components {
             /** Net Variance */
             net_variance: number;
         };
+        /** DuplicateRef */
+        DuplicateRef: {
+            /** Id */
+            id: number;
+            /** Invoice Number */
+            invoice_number: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "processing" | "needs_review" | "confirmed" | "rejected";
+            /**
+             * Uploaded At
+             * Format: date-time
+             */
+            uploaded_at: string;
+        };
         /** ExpiryBuckets */
         ExpiryBuckets: {
             /** Urgent */
@@ -952,6 +1130,23 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HeaderUpdate */
+        HeaderUpdate: {
+            /** Supplier Id */
+            supplier_id?: number | null;
+            /** Invoice Number */
+            invoice_number?: string | null;
+            /** Invoice Date */
+            invoice_date?: string | null;
+            /** Subtotal */
+            subtotal?: number | string | null;
+            /** Discount */
+            discount?: number | string | null;
+            /** Tax */
+            tax?: number | string | null;
+            /** Total */
+            total?: number | string | null;
         };
         /** HealthOut */
         HealthOut: {
@@ -1019,6 +1214,197 @@ export interface components {
             verified_by: string | null;
             /** Verified At */
             verified_at: string | null;
+        };
+        /** InvoiceOut */
+        InvoiceOut: {
+            /** Id */
+            id: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "processing" | "needs_review" | "confirmed" | "rejected";
+            /** Supplier Id */
+            supplier_id: number | null;
+            /** Supplier Name */
+            supplier_name: string | null;
+            /** Invoice Number */
+            invoice_number: string | null;
+            /** Invoice Date */
+            invoice_date: string | null;
+            /** Total */
+            total: string | null;
+            /** Page Count */
+            page_count: number;
+            /** Line Count */
+            line_count: number;
+            /** Flagged Lines */
+            flagged_lines: number;
+            /** Uploaded By */
+            uploaded_by: string | null;
+            /**
+             * Uploaded At
+             * Format: date-time
+             */
+            uploaded_at: string;
+            /** Processing Seconds */
+            processing_seconds: number | null;
+            /** Subtotal */
+            subtotal: string | null;
+            /** Discount */
+            discount: string | null;
+            /** Tax */
+            tax: string | null;
+            /** Ocr Confidence */
+            ocr_confidence: number | null;
+            /** Processing Error */
+            processing_error: string | null;
+            /** Extracted */
+            extracted: {
+                [key: string]: unknown;
+            } | null;
+            /** Decided By */
+            decided_by: string | null;
+            /** Decided At */
+            decided_at: string | null;
+            /** Reject Reason */
+            reject_reason: string | null;
+            /** Pages */
+            pages: components["schemas"]["PageOut"][];
+            /** Lines */
+            lines: components["schemas"]["LineOut"][];
+            /** Duplicates */
+            duplicates: components["schemas"]["DuplicateRef"][];
+            /**
+             * Problems
+             * @description What must be fixed before Confirm (empty = ready)
+             */
+            problems: string[];
+            /** Duplicate Override */
+            duplicate_override: string | null;
+        };
+        /** InvoiceSummaryOut */
+        InvoiceSummaryOut: {
+            /** Id */
+            id: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "processing" | "needs_review" | "confirmed" | "rejected";
+            /** Supplier Id */
+            supplier_id: number | null;
+            /** Supplier Name */
+            supplier_name: string | null;
+            /** Invoice Number */
+            invoice_number: string | null;
+            /** Invoice Date */
+            invoice_date: string | null;
+            /** Total */
+            total: string | null;
+            /** Page Count */
+            page_count: number;
+            /** Line Count */
+            line_count: number;
+            /** Flagged Lines */
+            flagged_lines: number;
+            /** Uploaded By */
+            uploaded_by: string | null;
+            /**
+             * Uploaded At
+             * Format: date-time
+             */
+            uploaded_at: string;
+            /** Processing Seconds */
+            processing_seconds: number | null;
+        };
+        /** LineCreate */
+        LineCreate: {
+            /** Description */
+            description: string;
+            /** Batch No */
+            batch_no?: string | null;
+            /** Expiry Text */
+            expiry_text?: string | null;
+            /** Quantity */
+            quantity?: number | null;
+            /** Bonus */
+            bonus?: number | null;
+            /** Unit */
+            unit?: string | null;
+            /** Rate */
+            rate?: number | string | null;
+            /** Line Total */
+            line_total?: number | string | null;
+            /** Product Id */
+            product_id?: number | null;
+        };
+        /** LineFields */
+        LineFields: {
+            /** Description */
+            description?: string | null;
+            /** Batch No */
+            batch_no?: string | null;
+            /** Expiry Text */
+            expiry_text?: string | null;
+            /** Quantity */
+            quantity?: number | null;
+            /** Bonus */
+            bonus?: number | null;
+            /** Unit */
+            unit?: string | null;
+            /** Rate */
+            rate?: number | string | null;
+            /** Line Total */
+            line_total?: number | string | null;
+            /** Product Id */
+            product_id?: number | null;
+        };
+        /** LineOut */
+        LineOut: {
+            /** Id */
+            id: number;
+            /** Line No */
+            line_no: number;
+            /** Description */
+            description: string;
+            /** Batch No */
+            batch_no: string | null;
+            /** Expiry Text */
+            expiry_text: string | null;
+            /** Expiry Date */
+            expiry_date: string | null;
+            /** Quantity */
+            quantity: number | null;
+            /** Bonus */
+            bonus: number | null;
+            /** Unit */
+            unit: string | null;
+            /** Rate */
+            rate: string | null;
+            /** Line Total */
+            line_total: string | null;
+            /** Product Id */
+            product_id: number | null;
+            /** Product Name */
+            product_name: string | null;
+            /** Match Score */
+            match_score: number | null;
+            /** Flags */
+            flags: string[];
+            /** Source */
+            source: string;
+            /** Extracted */
+            extracted: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Last Rate
+             * @description Previous purchase rate, same unit
+             */
+            last_rate?: string | null;
+            /** Price Change Pct */
+            price_change_pct?: number | null;
         };
         /** LoginIn */
         LoginIn: {
@@ -1101,10 +1487,34 @@ export interface components {
             /** Note */
             note?: string | null;
         };
+        /** PageOut */
+        PageOut: {
+            /** Page No */
+            page_no: number;
+            /** Content Type */
+            content_type: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Preprocess */
+            preprocess: {
+                [key: string]: unknown;
+            } | null;
+        };
         /** Page[AuditOut] */
         Page_AuditOut_: {
             /** Items */
             items: components["schemas"]["AuditOut"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** Page[InvoiceSummaryOut] */
+        Page_InvoiceSummaryOut_: {
+            /** Items */
+            items: components["schemas"]["InvoiceSummaryOut"][];
             /** Total */
             total: number;
             /** Limit */
@@ -1367,6 +1777,11 @@ export interface components {
             checks: {
                 [key: string]: "up" | "down";
             };
+        };
+        /** RejectIn */
+        RejectIn: {
+            /** Reason */
+            reason: string;
         };
         /** RoleOut */
         RoleOut: {
@@ -3092,6 +3507,370 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CountDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_invoices_api_v1_invoices_get: {
+        parameters: {
+            query?: {
+                status?: ("draft" | "processing" | "needs_review" | "confirmed" | "rejected") | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_InvoiceSummaryOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_invoice_api_v1_invoices_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_invoice_api_v1_invoices_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_invoice_api_v1_invoices__invoice_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_header_api_v1_invoices__invoice_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HeaderUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    page_image_api_v1_invoices__invoice_id__pages__page_no__image_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: number;
+                page_no: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reprocess_api_v1_invoices__invoice_id__reprocess_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_line_api_v1_invoices__invoice_id__lines_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LineCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LineOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_line_api_v1_invoices__invoice_id__lines__line_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: number;
+                line_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_line_api_v1_invoices__invoice_id__lines__line_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: number;
+                line_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LineFields"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LineOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_invoice_api_v1_invoices__invoice_id__confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_invoice_api_v1_invoices__invoice_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceOut"];
                 };
             };
             /** @description Validation Error */

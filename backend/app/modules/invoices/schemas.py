@@ -34,6 +34,8 @@ class LineOut(BaseModel):
     flags: list[str]
     source: str
     extracted: dict[str, Any] | None
+    last_rate: Decimal | None = Field(default=None, description="Previous purchase rate, same unit")
+    price_change_pct: float | None = None
 
 
 class InvoiceSummaryOut(BaseModel):
@@ -52,6 +54,13 @@ class InvoiceSummaryOut(BaseModel):
     processing_seconds: float | None
 
 
+class DuplicateRef(BaseModel):
+    id: int
+    invoice_number: str | None
+    status: Status
+    uploaded_at: datetime
+
+
 class InvoiceOut(InvoiceSummaryOut):
     subtotal: Decimal | None
     discount: Decimal | None
@@ -64,6 +73,9 @@ class InvoiceOut(InvoiceSummaryOut):
     reject_reason: str | None
     pages: list[PageOut]
     lines: list[LineOut]
+    duplicates: list[DuplicateRef]
+    problems: list[str] = Field(description="What must be fixed before Confirm (empty = ready)")
+    duplicate_override: str | None
 
 
 class HeaderUpdate(BaseModel):
@@ -96,3 +108,13 @@ class LineCreate(LineFields):
     description: Annotated[
         str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)
     ]
+
+
+class ConfirmIn(BaseModel):
+    override_reason: (
+        Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] | None
+    ) = None
+
+
+class RejectIn(BaseModel):
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=500)]
