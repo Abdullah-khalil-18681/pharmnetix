@@ -31,7 +31,7 @@ need docker "https://docs.docker.com/get-docker/"
 [[ $missing -eq 0 ]] || fail "Install the missing tools above, then run this script again."
 
 node -e 'const [a,b]=process.versions.node.split(".").map(Number);
-  process.exit((a===20&&b>=19)||(a===22&&b>=12)||a>22||(a>20&&a<22)?0:1)' \
+  process.exit((a===20&&b>=19)||(a===22&&b>=12)||a>22?0:1)' \
   || fail "Node.js $(node -v) is too old. Vite needs 20.19+ or 22.12+."
 ok "Node.js $(node -v)"
 
