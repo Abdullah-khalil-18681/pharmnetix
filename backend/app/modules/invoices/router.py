@@ -14,6 +14,7 @@ from app.modules.auth.deps import ClientDep, SessionDep, SettingsDep, require_pe
 from app.modules.auth.models import User
 from app.modules.auth.permissions import P
 from app.modules.catalogue.models import Product
+from app.modules.catalogue.pricing import product_label
 from app.modules.invoices import confirm as confirming
 from app.modules.invoices.models import Invoice, InvoiceLine
 from app.modules.invoices.ocr import OcrEngine, get_engine
@@ -149,7 +150,7 @@ async def _line_out(session: SessionDep, lines: list[InvoiceLine]) -> list[LineO
         )
     names = (
         {
-            pid: f"{brand} {strength}"
+            pid: product_label(brand, strength)
             for pid, brand, strength in (
                 await session.execute(
                     select(Product.id, Product.brand_name, Product.strength).where(

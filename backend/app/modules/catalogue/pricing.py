@@ -54,3 +54,8 @@ def price_for(
     if wanted == per_pack:
         return base_price
     return (base_price * wanted / per_pack).quantize(CENT, ROUND_HALF_UP)
+
+
+def product_label(brand: str, strength: str) -> str:
+    """'Risek 40 mg'; just the brand when no separate strength is recorded ('-')."""
+    return brand if strength.strip() in ("", "-") else f"{brand} {strength}"

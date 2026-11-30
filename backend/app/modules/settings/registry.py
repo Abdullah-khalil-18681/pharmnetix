@@ -88,7 +88,7 @@ DEFINITIONS += (
         description="Invoice lines matched below this score (%) are marked for review.",
         group="Invoices",
         kind="int",
-        default=60,
+        default=85,
         min_value=10,
         max_value=100,
     ),

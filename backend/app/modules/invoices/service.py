@@ -24,7 +24,13 @@ from app.modules.catalogue.models import Product
 from app.modules.invoices import confirm as confirming
 from app.modules.invoices import matcher, parser, preprocess
 from app.modules.invoices.models import Invoice, InvoiceLine, InvoicePage
-from app.modules.invoices.ocr import OcrEngine, OcrUnavailableError, layout_text, mean_confidence
+from app.modules.invoices.ocr import (
+    BestOf,
+    OcrEngine,
+    OcrUnavailableError,
+    layout_text,
+    mean_confidence,
+)
 from app.modules.invoices.schemas import HeaderUpdate, LineCreate, LineFields
 from app.modules.invoices.storage import MAX_BYTES, MAX_PAGES, InvoiceStorage, sniff
 from app.modules.settings import service as settings
@@ -43,23 +49,63 @@ class PageResult:
     preprocess: dict[str, object]
 
 
+def reading_score(text: str) -> tuple[int, int]:
+    """How useful a page reading is: (complete rows, rows) as the parser sees them."""
+    lines = parser.parse_lines(text, today())
+    return sum(1 for x in lines if x.batch_no and x.quantity), len(lines)
+
+
 def ocr_pages(images: list[bytes], engine: OcrEngine) -> list[PageResult]:
-    """CPU part of the pipeline (runs in a thread): clean each photo, OCR it, lay out rows."""
+    """CPU part of the pipeline (runs in a thread): clean each photo, OCR it, lay out rows.
+    With several engines (`BestOf`) each reads the same cleaned page and the reading with the
+    most complete invoice rows wins; an engine that fails is skipped."""
+    engines = engine.engines if isinstance(engine, BestOf) else [engine]
     results = []
     for data in images:
         gray, info = preprocess.clean(data, engine)
-        words = engine.read(gray)
-        results.append(PageResult(layout_text(words), mean_confidence(words), info))
+        best: tuple[tuple[int, int], str, float, str] | None = None
+        scores: dict[str, list[int]] = {}
+        for e in engines:
+            try:
+                words = e.read(gray)
+            except OcrUnavailableError:
+                if e is engines[0] and len(engines) == 1:
+                    raise
+                continue
+            except Exception:
+                if len(engines) == 1:
+                    raise
+                log.exception("OCR engine %s failed on a page", e.name)
+                continue
+            text = layout_text(words)
+            score = reading_score(text)
+            scores[e.name] = list(score)
+            # Ties go to the later (stronger on photos) engine.
+            if best is None or score >= best[0]:
+                best = (score, text, mean_confidence(words), e.name)
+        if best is None:
+            raise OcrUnavailableError("No OCR engine could read the page.")
+        if len(engines) > 1:
+            info = {**info, "engine": best[3], "scores": scores}
+        results.append(PageResult(best[1], best[2], info))
     return results
 
 
 def compute_flags(line: InvoiceLine, threshold: float) -> list[str]:
     """Everything the pharmacist should look at, from the line's CURRENT values (REQ-IVP-06/07)."""
     flags: list[str] = []
+    extracted = line.extracted or {}
     if line.product_id is None:
         flags.append("no_product")
-    elif line.match_score is not None and line.match_score < threshold:
-        flags.append("low_match")
+    elif (
+        line.match_score is not None
+        and line.match_score < 1
+        and (
+            line.match_score < threshold
+            or (extracted.get("ambiguous") and line.product_id == extracted.get("product_id"))
+        )
+    ):
+        flags.append("low_match")  # unsure, or a runner-up almost as good: a person decides
     if not line.batch_no:
         flags.append("missing_batch")
     if line.expiry_date is None:
@@ -79,7 +125,6 @@ def compute_flags(line: InvoiceLine, threshold: float) -> list[str]:
         flags.append(parser.FLAG_EXPIRY_CORRECTED)
     # Quantity worked out from amount / rate (unreadable or ticked on paper): until a person
     # changes or re-enters it.
-    extracted = line.extracted or {}
     if extracted.get("qty_inferred") and line.quantity == extracted.get("quantity"):
         flags.append(parser.FLAG_QTY_INFERRED)
     return flags
@@ -184,7 +229,8 @@ class InvoiceService:
         threshold = int(await settings.get(self.session, MATCH_THRESHOLD)) / 100
         for n, p in enumerate(lines, start=1):
             match = await matcher.match_product(self.session, p.description)
-            product = await self.session.get(Product, match.product_id) if match else None
+            product_id = match.product_id if match else None
+            product = await self.session.get(Product, product_id) if product_id else None
             line = InvoiceLine(
                 line_no=n,
                 description=p.description,
@@ -194,8 +240,8 @@ class InvoiceService:
                 quantity=p.quantity,
                 rate=p.rate,
                 line_total=p.line_total,
-                product_id=match.product_id if match else None,
-                match_score=match.score if match else None,
+                product_id=product_id,
+                match_score=match.score if match and product_id else None,
                 unit=default_unit(product) if product else None,
                 source="ocr",
                 raw_text=p.raw,
@@ -208,7 +254,13 @@ class InvoiceService:
                     "quantity": p.quantity,
                     "rate": str(p.rate) if p.rate is not None else None,
                     "line_total": str(p.line_total) if p.line_total is not None else None,
-                    "product_id": match.product_id if match else None,
+                    "product_id": product_id,
+                    # Runners-up shown to the reviewer; "ambiguous": a close second exists.
+                    "candidates": [
+                        {"product_id": c.product_id, "label": c.label, "score": c.score}
+                        for c in (match.candidates if match else ())
+                    ],
+                    "ambiguous": bool(match and match.ambiguous),
                 },
             )
             await self._reflag(line, invoice.id, threshold)

@@ -10,6 +10,7 @@ from app.modules.auth.deps import ClientDep, CurrentUser, SessionDep, require_pe
 from app.modules.auth.models import User
 from app.modules.auth.permissions import P
 from app.modules.catalogue.models import Product
+from app.modules.catalogue.pricing import product_label
 from app.modules.inventory.counts import CountService, variance_summary
 from app.modules.inventory.models import Batch, StockCount, StockMovement
 from app.modules.inventory.schemas import (
@@ -108,7 +109,7 @@ def _movement_out(m: StockMovement) -> MovementOut:
         ref_id=m.ref_id,
         user=m.user.full_name if m.user else None,
         product_id=m.product_id,
-        product_name=f"{p.brand_name} {p.strength}",
+        product_name=product_label(p.brand_name, p.strength),
         base_unit=p.base_unit,
         batch_id=m.batch_id,
         batch_no=m.batch.batch_no,
@@ -151,7 +152,7 @@ async def _count_detail(session: SessionDep, c: StockCount) -> CountDetailOut:
             batch_no=line.batch.batch_no,
             expiry_date=line.batch.expiry_date,
             product_id=line.batch.product_id,
-            product_name=f"{line.batch.product.brand_name} {line.batch.product.strength}",
+            product_name=product_label(line.batch.product.brand_name, line.batch.product.strength),
             base_unit=line.batch.product.base_unit,
             system_qty=line.system_qty,
             counted_qty=line.counted_qty,

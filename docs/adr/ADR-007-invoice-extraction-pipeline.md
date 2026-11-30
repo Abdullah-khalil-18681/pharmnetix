@@ -69,3 +69,35 @@ The vision model also has to encode the image first (510 s in total). Larger mod
      accuracy (SRS 5.4).
   2. Tune the row parser on the other suppliers.
   3. Header fields (supplier, invoice number, date, totals) by rules plus supplier-name matching.
+
+## Addendum (30 Nov 2026): RapidOCR added, best reading per page
+
+**Why.** Real use showed Tesseract losing the lower half of tables on bent or angled phone
+photos: rows tilt progressively down the page and Tesseract splits each row into pieces.
+Tuning (full resolution, band-wise dewarp, other page-segmentation modes, slant-following row
+grouping) moved complete rows only from 25 to 32 across five real invoices.
+
+**Change.** `BestOf` runs Tesseract and RapidOCR (PP-OCRv4 on ONNX Runtime, CPU, offline) on the
+same cleaned page and keeps the reading with more complete invoice rows (batch + quantity), as
+the rule parser sees them. RapidOCR returns a box per character, so words are split at real
+gaps (`1 AAA076`, not `1AAA076`), and its text segments are chained into rows by following each
+segment's own slope.
+
+| Invoice (complete rows) | Tesseract | Best of both |
+|---|---|---|
+| Muller & Phipps, bent page (17 products) | 10 | 17 |
+| Premier | 11 | 12 |
+| Al Qamar p1 | 2 | 7 |
+| Lupin | 1 | 3 |
+| Al Qamar, 4 pages, low-res | 7 | 14 |
+| **Total** | **31** | **53** |
+
+**Cost.** About 10-25 s per page instead of 8-15 s (background task); API image grows by the ONNX
+runtime and models. Tesseract stays as fallback and for page orientation. The rule parser and
+the human review step are unchanged; the LLM remains off the critical path.
+
+**Product matching (same date).** Matching scores the whole brand name against the line (not
+"brand appears inside the text", which matched FEXOLIS to "Fexo" at 80%), undoes OCR letter and
+digit swaps, checks strength and dosage form, and keeps the two strongest different medicines
+as suggestions. Lines below 85% (setting `invoices.match_threshold`), or with a near-equal
+different medicine, are flagged for the reviewer.

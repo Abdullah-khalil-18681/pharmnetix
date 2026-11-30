@@ -56,3 +56,19 @@ export async function uploadInvoice(pages: Blob[]): Promise<InvoiceOut> {
   if (!res.ok) throw toApiError(res.status, json);
   return json as InvoiceOut;
 }
+
+export type MatchCandidate = { product_id: number; label: string; score: number };
+
+/** The closest catalogue products the server found for an invoice line (best first). */
+export function matchCandidates(extracted: unknown): MatchCandidate[] {
+  const list = (extracted as { candidates?: unknown } | null)?.candidates;
+  if (!Array.isArray(list)) return [];
+  return list.filter(
+    (c): c is MatchCandidate =>
+      typeof c === "object" && c !== null && typeof (c as MatchCandidate).product_id === "number",
+  );
+}
+
+export function scoreTone(score: number): "success" | "warning" | "danger" {
+  return score >= 0.85 ? "success" : score >= 0.6 ? "warning" : "danger";
+}

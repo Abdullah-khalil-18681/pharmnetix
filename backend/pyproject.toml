@@ -17,6 +17,7 @@ dependencies = [
     "email-validator>=2.2",
     "opencv-python-headless>=4.10",
     "pytesseract>=0.3.13",
+    "rapidocr-onnxruntime>=1.4.4",
     "pillow>=10.4",
     "numpy>=2.0",
 ]
@@ -32,6 +33,9 @@ dev = [
 
 [tool.uv]
 package = false
+# rapidocr-onnxruntime asks for the desktop opencv-python; the headless build above provides
+# the same cv2 module without GUI libraries, so the desktop one is never installed.
+override-dependencies = ["opencv-python; sys_platform == 'never'"]
 
 [tool.ruff]
 line-length = 100
@@ -53,7 +57,7 @@ plugins = ["pydantic.mypy"]
 exclude = ["alembic/"]
 
 [[tool.mypy.overrides]]
-module = ["pytesseract", "pytesseract.*"]
+module = ["pytesseract", "pytesseract.*", "rapidocr_onnxruntime", "rapidocr_onnxruntime.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

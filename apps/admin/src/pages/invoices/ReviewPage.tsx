@@ -33,7 +33,14 @@ import { Link, useNavigate, useParams } from "react-router";
 import { useSession } from "@/auth/context";
 import { api } from "@/lib/api";
 import { formatDateTime, formatPKR } from "@/lib/format";
-import { FLAGS, INVOICE_STATUS, type InvoiceLine, type InvoiceOut } from "@/lib/invoices";
+import {
+  FLAGS,
+  INVOICE_STATUS,
+  matchCandidates,
+  scoreTone,
+  type InvoiceLine,
+  type InvoiceOut,
+} from "@/lib/invoices";
 import { useDebounced } from "@/lib/useDebounced";
 import { ImageViewer } from "./ImageViewer";
 
@@ -581,6 +588,7 @@ function ProductPicker({
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState(line.description.slice(0, 30));
   const query = useDebounced(q.trim());
+  const suggestions = matchCandidates(line.extracted);
   const { data } = useQuery({
     queryKey: ["products", { q: query, picker: true }],
     queryFn: () =>
@@ -601,7 +609,17 @@ function ProductPicker({
         >
           <span className="truncate font-medium">{line.product_name ?? "Choose product…"}</span>
           {line.match_score != null && line.match_score < 1 && (
-            <span className="shrink-0 text-[11px] text-slate-400">
+            <span
+              className={cn(
+                "shrink-0 text-[11px] font-medium",
+                scoreTone(line.match_score) === "success"
+                  ? "text-emerald-600"
+                  : scoreTone(line.match_score) === "warning"
+                    ? "text-amber-600"
+                    : "text-rose-600",
+              )}
+              title="How closely the invoice text matches this catalogue product"
+            >
               {Math.round(line.match_score * 100)}%
             </span>
           )}
@@ -613,6 +631,32 @@ function ProductPicker({
           sideOffset={6}
           className="glass-strong z-50 w-80 rounded-xl p-2"
         >
+          {suggestions.length > 0 && (
+            <div className="mb-2">
+              <p className="px-1 pb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                Closest matches
+              </p>
+              <ul>
+                {suggestions.map((c) => (
+                  <li key={c.product_id}>
+                    <button
+                      className={cn(
+                        "flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] hover:bg-white/80",
+                        c.product_id === line.product_id && "bg-brand-50/80",
+                      )}
+                      onClick={() => {
+                        onPick(c.product_id);
+                        setOpen(false);
+                      }}
+                    >
+                      <span className="truncate font-medium text-slate-900">{c.label}</span>
+                      <Badge tone={scoreTone(c.score)}>{Math.round(c.score * 100)}%</Badge>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <Input
             autoFocus
             value={q}
@@ -631,7 +675,7 @@ function ProductPicker({
                   }}
                 >
                   <p className="text-[13px] font-medium text-slate-900">
-                    {p.brand_name} {p.strength}
+                    {p.brand_name} {p.strength !== "-" && p.strength}
                   </p>
                   <p className="text-[11.5px] text-slate-500">
                     {p.generic_name} · {p.pack_size}

@@ -1,5 +1,5 @@
 import { ApiError } from "@pharmnetix/api-client";
-import { Button, GlassCard, PageHeader, toast } from "@pharmnetix/ui";
+import { Badge, Button, Dialog, GlassCard, PageHeader, Select, toast } from "@pharmnetix/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Aperture,
@@ -8,6 +8,8 @@ import {
   Layers,
   Lightbulb,
   ScanLine,
+  Smartphone,
+  Usb,
   SwitchCamera,
   Trash2,
   Upload,
@@ -18,6 +20,21 @@ import { useNavigate } from "react-router";
 import { uploadInvoice } from "@/lib/invoices";
 
 type Shot = { id: string; blob: Blob; url: string; longSide?: number };
+const CAMERA_KEY = "pnx.capture.camera";
+/** Ask for the sharpest picture the camera offers (phone webcams often give 1080p or 4K). */
+const SHARP = { width: { ideal: 3840 }, height: { ideal: 2160 } };
+
+async function videoInputs(): Promise<MediaDeviceInfo[]> {
+  try {
+    return (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput");
+  } catch {
+    return [];
+  }
+}
+
+function cameraName(d: MediaDeviceInfo, i: number): string {
+  return d.label || `Camera ${i + 1}`;
+}
 const MAX_PAGES = 10;
 /** Below this the small batch/expiry print is ~12 px tall and OCR misreads letters (6J051 -> 63051). */
 const MIN_LONG_SIDE = 2000;
@@ -54,6 +71,42 @@ export function CapturePage() {
   );
   const [shots, setShots] = useState<Shot[]>([]);
   const [flash, setFlash] = useState(false);
+  // A chosen camera (laptop webcam, or a phone connected by USB as a webcam) is remembered.
+  const [deviceId, setDeviceId] = useState<string | null>(() => localStorage.getItem(CAMERA_KEY));
+  const [cameras, setCameras] = useState<MediaDeviceInfo[]>([]);
+  const [resolution, setResolution] = useState<string | null>(null);
+  const [guideOpen, setGuideOpen] = useState(false);
+
+  const chooseCamera = useCallback((id: string | null) => {
+    if (id) localStorage.setItem(CAMERA_KEY, id);
+    else localStorage.removeItem(CAMERA_KEY);
+    setDeviceId(id);
+  }, []);
+
+  // Plugging a phone in (USB webcam mode) adds a camera: offer it straight away.
+  useEffect(() => {
+    if (!cameraSupported) return;
+    const known = new Set<string>();
+    let first = true;
+    const refresh = async () => {
+      const list = await videoInputs();
+      setCameras(list);
+      for (const [i, d] of list.entries()) {
+        if (!first && d.deviceId && !known.has(d.deviceId)) {
+          toast.success("New camera connected", {
+            description: cameraName(d, i),
+            action: { label: "Use it", onClick: () => chooseCamera(d.deviceId) },
+            duration: 10000,
+          });
+        }
+        known.add(d.deviceId);
+      }
+      first = false;
+    };
+    void refresh();
+    navigator.mediaDevices.addEventListener("devicechange", refresh);
+    return () => navigator.mediaDevices.removeEventListener("devicechange", refresh);
+  }, [cameraSupported, chooseCamera]);
 
   const stop = () => {
     stream.current?.getTracks().forEach((t) => t.stop());
@@ -65,26 +118,38 @@ export function CapturePage() {
     let cancelled = false;
     navigator.mediaDevices
       .getUserMedia({
-        video: { facingMode: facing, width: { ideal: 2560 }, height: { ideal: 1920 } },
+        video: deviceId
+          ? { deviceId: { exact: deviceId }, ...SHARP }
+          : { facingMode: facing, ...SHARP },
         audio: false,
       })
-      .then((s) => {
+      .then(async (s) => {
         if (cancelled) return s.getTracks().forEach((t) => t.stop());
         stop();
         stream.current = s;
         if (video.current) video.current.srcObject = s;
         setCameraError(null);
+        const settings = s.getVideoTracks()[0]?.getSettings();
+        setResolution(
+          settings?.width && settings.height ? `${settings.width}×${settings.height}` : null,
+        );
+        setCameras(await videoInputs()); // labels become available once access is granted
       })
-      .catch(() =>
+      .catch(() => {
+        if (deviceId) {
+          // The remembered camera is gone (phone unplugged): fall back to the default one.
+          chooseCamera(null);
+          return;
+        }
         setCameraError(
           "No camera access. Allow the camera in the browser, or use “Choose photos”. (On a phone, the camera needs the secure https address.)",
-        ),
-      );
+        );
+      });
     return () => {
       cancelled = true;
       stop();
     };
-  }, [facing, cameraSupported]);
+  }, [facing, deviceId, cameraSupported, chooseCamera]);
 
   // Release thumbnail memory when leaving the screen (removed pages are released on removal).
   const shotsRef = useRef<Shot[]>([]);
@@ -218,11 +283,41 @@ export function CapturePage() {
               variant="secondary"
               icon={SwitchCamera}
               disabled={!!cameraError}
-              onClick={() => setFacing((f) => (f === "environment" ? "user" : "environment"))}
+              onClick={() => {
+                if (cameras.length > 1) {
+                  // Desktop with several cameras: step through them.
+                  const i = cameras.findIndex((c) => c.deviceId === deviceId);
+                  chooseCamera(cameras[(i + 1) % cameras.length]?.deviceId ?? null);
+                } else {
+                  setFacing((f) => (f === "environment" ? "user" : "environment"));
+                }
+              }}
             >
               Switch
             </Button>
           </div>
+          {cameraSupported && (
+            <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-200/60 pt-3">
+              <Camera className="size-4 shrink-0 text-slate-400" />
+              <Select
+                aria-label="Camera"
+                value={deviceId ?? ""}
+                onChange={(e) => chooseCamera(e.target.value || null)}
+                className="h-9 min-w-0 flex-1 sm:max-w-xs"
+              >
+                <option value="">Default camera</option>
+                {cameras.map((c, i) => (
+                  <option key={c.deviceId || i} value={c.deviceId}>
+                    {cameraName(c, i)}
+                  </option>
+                ))}
+              </Select>
+              {resolution && !cameraError && <Badge>{resolution}</Badge>}
+              <Button variant="ghost" size="sm" icon={Usb} onClick={() => setGuideOpen(true)}>
+                Use my phone by cable
+              </Button>
+            </div>
+          )}
         </GlassCard>
 
         <div className="space-y-4">
@@ -299,6 +394,62 @@ export function CapturePage() {
           </GlassCard>
         </div>
       </div>
+      <PhoneCableGuide open={guideOpen} onClose={() => setGuideOpen(false)} />
     </>
+  );
+}
+
+/** A browser cannot drive a phone over USB; the phone must present itself as a webcam. */
+function PhoneCableGuide({ open, onClose }: { open: boolean; onClose: () => void }) {
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(o) => !o && onClose()}
+      title="Use your phone's camera on this computer"
+      description="Phone cameras are much sharper than laptop webcams, so invoices read better."
+      className="max-w-lg"
+    >
+      <div className="space-y-4 text-[13.5px] text-slate-700">
+        <section className="glass-inset rounded-xl p-4">
+          <p className="mb-2 flex items-center gap-2 font-medium text-slate-900">
+            <Smartphone className="size-4 text-brand-600" /> Android 14 or newer (no app needed)
+          </p>
+          <ol className="list-decimal space-y-1 pl-5">
+            <li>Connect the phone to this computer with a USB cable and unlock it.</li>
+            <li>
+              On the phone, pull down the notifications and tap{" "}
+              <b>“Charging this device via USB”</b>.
+            </li>
+            <li>
+              Under <b>Use USB for</b>, choose <b>Webcam</b>.
+            </li>
+            <li>
+              Back here, the phone appears in the <b>Camera</b> list (a message offers to switch to
+              it).
+            </li>
+          </ol>
+        </section>
+        <section className="glass-inset rounded-xl p-4">
+          <p className="mb-2 font-medium text-slate-900">Older Android or iPhone</p>
+          <ol className="list-decimal space-y-1 pl-5">
+            <li>
+              Install a free webcam app on the phone and its small companion program on this
+              computer, e.g. <b>DroidCam</b> or <b>Iriun Webcam</b>.
+            </li>
+            <li>Connect with the USB cable and start the app on both sides.</li>
+            <li>
+              Choose it in the <b>Camera</b> list here (it shows as “DroidCam” or “Iriun”).
+            </li>
+          </ol>
+        </section>
+        <p className="text-[12.5px] text-slate-500">
+          Tips: lay the invoice flat on a dark surface, hold the phone straight above it, and fill
+          the corners. The chosen camera is remembered on this computer.
+        </p>
+      </div>
+      <div className="mt-5 flex justify-end">
+        <Button onClick={onClose}>Got it</Button>
+      </div>
+    </Dialog>
   );
 }

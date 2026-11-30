@@ -30,7 +30,7 @@ from app.modules.auth.permissions import P
 from app.modules.auth.security import verify_password
 from app.modules.auth.service import ClientInfo
 from app.modules.catalogue.models import Product, ProductBarcode
-from app.modules.catalogue.pricing import price_for, unit_factor
+from app.modules.catalogue.pricing import price_for, product_label, unit_factor
 from app.modules.catalogue.service import name_match
 from app.modules.inventory import ledger
 from app.modules.inventory.models import Batch
@@ -240,7 +240,7 @@ class PosService:
                 problems.append(f"Line {n}: this product is not available for sale.")
                 out_lines.append(_unavailable_line(line.product_id, line.qty, line.unit))
                 continue
-            name = f"{product.brand_name} {product.strength}"
+            name = product_label(product.brand_name, product.strength)
             line_problems: list[str] = []
             line_warnings: list[str] = []
             unit = line.unit or product.price_unit
@@ -466,7 +466,7 @@ class PosService:
             for p in plan.lines:
                 line = SaleLine(
                     product_id=p.product.id,
-                    description=f"{p.product.brand_name} {p.product.strength}",
+                    description=product_label(p.product.brand_name, p.product.strength),
                     unit=p.unit,
                     qty=p.qty,
                     base_qty=p.base_qty,

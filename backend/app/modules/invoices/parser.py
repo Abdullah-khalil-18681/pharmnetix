@@ -191,7 +191,9 @@ def _description(left: str) -> str:
 # Rows that carry money but are not products (only checked for rows without a batch).
 _NOT_A_PRODUCT = re.compile(
     r"\b(?:total|sub\s*total|amount|tax|gst|discount|disc|gross|net|balance|payable|grand|"
-    r"invoice|promo\w*|advance|round\w*|freight|carriage|previous|received|cash|credit)\b",
+    r"invoice|promo\w*|advance|round\w*|freight|carriage|previous|received|cash|credit|"
+    # Legal text under the table: "FORM-5 [see rule 6(2)(i) ...] Warranty under section 23".
+    r"pass\s*on|rules?|section|warranty|form\s*-?\s*\d+)\b",
     re.I,
 )
 
